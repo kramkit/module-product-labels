@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-rc.8 · 2026-12-28
+
+- Align Composer and local archive installation instructions with the matching Product Labels and Product Labels Insights 1.0.0-rc.8 prereleases. Magento behavior and the schema are unchanged.
+
 ## 1.0.0-rc.7 · 2026-12-28
 
 - Load the Hyvä runtime when a selection, shopper input or cart event requires it. An untouched eligible product page waits up to 1.2 seconds. Keep the normal private lookup on pages with possible parent offers.

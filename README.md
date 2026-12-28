@@ -1,12 +1,11 @@
 # KramKit Product Labels
 
-**1.0.0 · Magento Open Source · Stable package**
+**1.0.0-rc.8 · Magento Open Source · Prerelease**
 
 Product Labels shows short, verifiable messages beside catalog products. An operator can inspect the price, audience, selected option and competing campaign behind a decision before publishing. The module runs on Magento infrastructure and starts disabled. No external account is required.
 
 [Merchant guide](#create-a-campaign) · [Campaign and API contract](docs/Contract.md) · [Storefront integration](docs/Storefront.md) · [Background reviews](docs/ReviewJobs.md) · [Sales and reviews](docs/Signals.md) · [Test procedures](docs/Verification.md) · [Import mapping](MIGRATION.md) · [Design plans](docs/Design.md) · [Order confirmations](docs/EMAIL.md) · [Release notes](CHANGELOG.md)
 
-**1.0.0-rc.7 · Prerelease**
 
 Install this prerelease on a disposable Magento store for compatibility and merchant acceptance.
 
@@ -15,8 +14,8 @@ Install this prerelease on a disposable Magento store for compatibility and merc
 Use the core package on its own for Luma or a supported Hyvä theme. The optional Insights package adds consented measurement. The distribution archives contain Composer modules with the manifest at the root. The commands below assume you extracted the core archive into an otherwise empty directory called `packages/product-labels` under the Magento root.
 
 ```sh
-composer config --json repositories.kramkit-labels '{"type":"path","url":"packages/product-labels","options":{"symlink":false,"versions":{"kramkit/module-product-labels":"1.0.0"}}}'
-composer require kramkit/module-product-labels:1.0.0-rc.7
+composer config --json repositories.kramkit-labels '{"type":"path","url":"packages/product-labels","options":{"symlink":false,"versions":{"kramkit/module-product-labels":"1.0.0-rc.8"}}}'
+composer require kramkit/module-product-labels:1.0.0-rc.8
 bin/magento module:enable KramKit_ProductLabels
 bin/magento setup:upgrade
 bin/magento setup:di:compile
@@ -31,7 +30,7 @@ The local reference environments were Magento Open Source 2.4.8-p5 with PHP 8.4 
 
 ### Upgrade an earlier build
 
-For an upgrade from RC6, replace the extracted packages, update the local path repository versions and require the matching packages in one Composer transaction. If using Insights, run `composer require kramkit/module-product-labels:1.0.0-rc.7 kramkit/module-product-labels-insights:1.0.0-rc.7 --with-all-dependencies`. Repeat the Magento deployment steps above. Cached text now defaults to off. An explicit store, website or default setting is preserved. Verify every configured cache before opting in and clear previously cached pages even if you leave it off.
+For an upgrade from RC6, replace the extracted packages, update the local path repository versions and require the matching packages in one Composer transaction. If using Insights, run `composer require kramkit/module-product-labels:1.0.0-rc.8 kramkit/module-product-labels-insights:1.0.0-rc.8 --with-all-dependencies`. Repeat the Magento deployment steps above. Cached text now defaults to off. An explicit store, website or default setting is preserved. Verify every configured cache before opting in and clear previously cached pages even if you leave it off.
 
 From RC5, deploy the updated module code, layout and templates together with the storefront JavaScript. Rebuild static assets in a clean deployment directory and invalidate layout, block, page and upstream caches. Check a parent offer, a selected variant offer and a reset on each theme. RC6 adds no schema change to RC5.
 
