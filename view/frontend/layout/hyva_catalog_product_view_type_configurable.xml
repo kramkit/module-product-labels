@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <move element="kramkit.product.labels.style" destination="before.body.end" before="kramkit.product.labels.loader"/>
+        <referenceBlock name="kramkit.product.labels.loader">
+            <arguments>
+                <argument name="after_gallery" xsi:type="boolean">true</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

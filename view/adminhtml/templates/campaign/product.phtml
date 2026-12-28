@@ -1,0 +1,43 @@
+<?php
+/** @var \KramKit\ProductLabels\Block\Adminhtml\ProductAssignments $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$product = $block->product();
+if (!$product) {
+    return;
+}
+$sku = $product->getSku();
+?>
+<p><?= $escaper->escapeHtml(__('Product label assignments are saved and published from their campaign draft.')) ?></p>
+<?php if ($block->can('edit')): ?>
+    <p><a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('productlabels/campaign/edit', [
+        '_query' => ['recipe' => 'manual', 'pin' => $sku, 'inspect' => $sku],
+    ])) ?>"><?= $escaper->escapeHtml(__('Create a campaign for this SKU')) ?></a></p>
+<?php endif ?>
+<?php $choices = $block->choices($product); ?>
+<?php if ($choices): ?>
+    <table class="data-grid">
+        <thead><tr>
+            <?php foreach ([__('Campaign'), __('Draft targeting'), __('Assignment and diagnosis')] as $heading): ?>
+                <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+            <?php endforeach ?>
+        </tr></thead>
+        <tbody>
+            <?php foreach ($choices as $choice): ?>
+                <tr>
+                    <th scope="row"><?= $escaper->escapeHtml($choice['name']) ?></th>
+                    <td><?= $escaper->escapeHtml($choice['state']) ?></td>
+                    <td>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('productlabels/campaign/edit', [
+                            'id' => (int) $choice['id'], '_query' => ['inspect' => $sku],
+                        ])) ?>"><?= $escaper->escapeHtml($block->can('diagnose') ? __('Inspect SKU') : __('View campaign')) ?></a>
+                        <?php if ($choice['pin'] && $block->can('edit')): ?>
+                            · <a href="<?= $escaper->escapeUrl($block->getUrl('productlabels/campaign/edit', [
+                                'id' => (int) $choice['id'], '_query' => ['pin' => $sku, 'inspect' => $sku],
+                            ])) ?>"><?= $escaper->escapeHtml(__('Include in draft')) ?></a>
+                        <?php endif ?>
+                    </td>
+                </tr>
+            <?php endforeach ?>
+        </tbody>
+    </table>
+<?php endif ?>

@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="kramkit_labels_transitions" instance="KramKit\ProductLabels\Cron\Maintenance" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_labels_inventory" instance="KramKit\ProductLabels\Cron\Maintenance" method="refreshStock">
+            <schedule>*/5 * * * *</schedule>
+        </job>
+        <job name="kramkit_labels_signals" instance="KramKit\ProductLabels\Cron\Signals" method="execute">
+            <schedule>15 * * * *</schedule>
+        </job>
+    </group>
+    <group id="kramkit_label_actions">
+        <job name="kramkit_labels_finalize" instance="KramKit\ProductLabels\Model\Finalizations" method="runNext">
+            <schedule>* * * * *</schedule>
+        </job>
+    </group>
+    <group id="kramkit_label_reviews">
+        <job name="kramkit_labels_background_review" instance="KramKit\ProductLabels\Model\ReviewJobs" method="runNext">
+            <schedule>* * * * *</schedule>
+        </job>
+    </group>
+</config>

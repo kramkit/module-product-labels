@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <kramkit_productlabels>
+            <general>
+                <enabled>0</enabled>
+                <static_rendering>0</static_rendering>
+                <approval>0</approval>
+            </general>
+        </kramkit_productlabels>
+    </default>
+</config>

@@ -1,0 +1,13 @@
+<?php
+/** @var \KramKit\ProductLabels\Block\Storefront\Loader $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+$css = $block->criticalCss();
+?>
+<?php if ($css !== ''): ?>
+    <?= /* @noEscape */ $secureRenderer->renderTag('style', [
+        'data-kramkit-style' => '1', 'data-kramkit-store-code' => $block->getStoreCode()
+    ], $css, false) ?>
+<?php else: ?>
+    <link rel="stylesheet" data-kramkit-store-code="<?= $escaper->escapeHtmlAttr($block->getStoreCode()) ?>" href="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_ProductLabels::css/labels.css')) ?>">
+<?php endif ?>

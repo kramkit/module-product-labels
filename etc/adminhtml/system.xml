@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="kramkit_productlabels" translate="label" sortOrder="585" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Product Labels</label>
+            <tab>catalog</tab>
+            <resource>KramKit_ProductLabels::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Campaigns</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Storefront Labels</label>
+                    <comment>Review campaigns under Marketing before enabling labels. Refresh external page caches after changing this setting.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="static_rendering" translate="label comment" type="select" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Render Public Text in Cached Pages</label>
+                    <comment>Enable only after verifying Magento tag purges on every cache and proxy. A disconnected cache can keep showing an old caption. Leave off for custom grids or AJAX replacements. Refresh page caches after changing it.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="approval" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Require a Second Reviewer</label>
+                    <comment>The last draft editor cannot approve the same revision.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="roles" translate="label comment" type="textarea" sortOrder="30" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Operator Store Restrictions</label>
+                    <comment>Optional JSON object of Admin role IDs mapped to store view IDs. Example {"4":[1,2]}. Unlisted roles retain their usual access. An empty list denies all stores for a role.</comment>
+                </field>
+            </group>
+            <group id="order_email" translate="label" sortOrder="25" showInDefault="0" showInWebsite="0" showInStore="1">
+                <label>Order Confirmation Notes</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="0" showInWebsite="0" showInStore="1">
+                    <label>Freeze Notes for New Orders</label>
+                    <comment>Save optional product information at purchase for eligible new order confirmation emails.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="rules" translate="label comment" type="textarea" sortOrder="20" showInDefault="0" showInWebsite="0" showInStore="1">
+                    <label>Order Confirmation Note Rules</label>
+                    <comment>Use the store ID, published campaign revision, exact SKUs, audience and confirmed plain-text wording. See the order email handbook.</comment>
+                    <backend_model>KramKit\ProductLabels\Model\Order\EmailRulesValue</backend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

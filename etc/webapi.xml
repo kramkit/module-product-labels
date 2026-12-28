@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+    <route url="/V1/kramkit/labels/:id" method="GET">
+        <service class="KramKit\ProductLabels\Api\ManagementInterface" method="get"/>
+        <resources><resource ref="KramKit_ProductLabels::view"/></resources>
+    </route>
+    <route url="/V1/kramkit/labels/:id" method="PUT">
+        <service class="KramKit\ProductLabels\Api\ManagementInterface" method="save"/>
+        <resources><resource ref="KramKit_ProductLabels::edit"/></resources>
+    </route>
+    <route url="/V1/kramkit/labels/:id/review" method="POST">
+        <service class="KramKit\ProductLabels\Api\ManagementInterface" method="review"/>
+        <resources><resource ref="KramKit_ProductLabels::diagnose"/></resources>
+    </route>
+    <route url="/V1/kramkit/labels/:id/publish" method="POST">
+        <service class="KramKit\ProductLabels\Api\ManagementInterface" method="publish"/>
+        <resources><resource ref="KramKit_ProductLabels::publish"/></resources>
+    </route>
+    <route url="/V1/kramkit/labels/:id/finalizations/:job" method="GET">
+        <service class="KramKit\ProductLabels\Api\ManagementInterface" method="finalization"/>
+        <resources><resource ref="KramKit_ProductLabels::publish"/></resources>
+    </route>
+    <route url="/V1/kramkit/labels/:id/finalizations/:job/cancel" method="POST">
+        <service class="KramKit\ProductLabels\Api\ManagementInterface" method="cancelFinalization"/>
+        <resources><resource ref="KramKit_ProductLabels::publish"/></resources>
+    </route>
+    <route url="/V1/kramkit/labels/:id/pause" method="POST">
+        <service class="KramKit\ProductLabels\Api\ManagementInterface" method="pause"/>
+        <resources><resource ref="KramKit_ProductLabels::publish"/></resources>
+    </route>
+</routes>

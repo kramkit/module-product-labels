@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="catalog_product_save_after">
+        <observer name="kramkit_labels_product_changed" instance="KramKit\ProductLabels\Observer\InvalidateFinalChecks"/>
+    </event>
+    <event name="catalog_product_delete_after">
+        <observer name="kramkit_labels_product_deleted" instance="KramKit\ProductLabels\Observer\InvalidateFinalChecks"/>
+    </event>
+    <event name="catalog_category_save_after">
+        <observer name="kramkit_labels_category_changed" instance="KramKit\ProductLabels\Observer\InvalidateFinalChecks"/>
+    </event>
+    <event name="catalog_category_delete_after">
+        <observer name="kramkit_labels_category_deleted" instance="KramKit\ProductLabels\Observer\InvalidateFinalChecks"/>
+    </event>
+    <event name="catalog_product_import_bunch_delete_commit_before">
+        <observer name="kramkit_labels_import_deleted" instance="KramKit\ProductLabels\Observer\InvalidateFinalChecks"/>
+    </event>
+    <event name="catalog_product_import_bunch_save_after">
+        <observer name="kramkit_labels_products_imported" instance="KramKit\ProductLabels\Observer\InvalidateFinalChecks"/>
+    </event>
+    <event name="catalog_product_to_website_change">
+        <observer name="kramkit_labels_websites_changed" instance="KramKit\ProductLabels\Observer\InvalidateFinalChecks"/>
+    </event>
+    <event name="sales_model_service_quote_submit_before">
+        <observer name="kramkit_product_labels_prepare_order_email" instance="KramKit\ProductLabels\Observer\PrepareOrderEmailNotes"/>
+    </event>
+    <event name="sales_order_save_commit_after">
+        <observer name="kramkit_product_labels_commit_order_email" instance="KramKit\ProductLabels\Observer\CommitOrderEmailNotes"/>
+    </event>
+    <event name="admin_system_config_changed_section_kramkit_productlabels">
+        <observer name="kramkit_product_labels_refresh_storefront" instance="KramKit\ProductLabels\Observer\RefreshStorefront"/>
+    </event>
+</config>

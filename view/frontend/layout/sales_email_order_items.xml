@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="items">
+            <block class="KramKit\ProductLabels\Block\Order\FrozenNotes" name="kramkit.sales.order.email.notes"
+                   as="kramkit_order_email_notes" template="KramKit_ProductLabels::email/frozen-notes.phtml" cacheable="false"/>
+        </referenceBlock>
+    </body>
+</page>

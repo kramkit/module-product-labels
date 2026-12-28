@@ -1,0 +1,253 @@
+<?php
+/** @var \KramKit\ProductLabels\Block\Adminhtml\Campaign $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$filters = $block->filters();
+$status = $block->statusOptions();
+$stores = $block->stores();
+$calendarMode = ($filters['mode'] ?? '') === 'calendar';
+$records = $block->filtered();
+$pageSize = 25;
+$pageCount = max(1, (int) ceil(count($records) / $pageSize));
+$page = min($pageCount, max(1, (int) ($filters['page'] ?? 1)));
+$link = static fn (array $query = []): string => $block->url('index', ['_query' => array_replace($filters, $query)]);
+$edit = static fn (int $id): string => $block->url('edit', ['id' => $id, '_query' => $filters]);
+?>
+<div class="kk-labels" data-mage-init='{"KramKit_ProductLabels/js/filters":{}}'>
+    <div class="kk-toolbar">
+        <div>
+            <h2><?= $escaper->escapeHtml(__('Campaigns')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Build and review product labels before they appear on your storefront.')) ?></p>
+        </div>
+        <div class="kk-actions">
+            <?php if ($block->can('diagnose')): ?>
+                <a class="action-secondary" href="<?= $escaper->escapeUrl($block->url('readiness', [
+                    '_query' => ['store' => $filters['store'] ?? ''],
+                ])) ?>"><?= $escaper->escapeHtml(__('Theme readiness')) ?></a>
+            <?php endif; ?>
+            <?php if ($block->can('import')): ?>
+                <a class="action-secondary" href="<?= $escaper->escapeUrl($block->url('transfer')) ?>">
+                    <?= $escaper->escapeHtml(__('Import and export')) ?>
+                </a>
+            <?php endif ?>
+            <?php if ($block->can('edit')): ?>
+                <a class="action-primary" href="<?= $escaper->escapeUrl($block->url('edit', ['_query' => $filters])) ?>">
+                    <?= $escaper->escapeHtml(__('New campaign')) ?>
+                </a>
+            <?php endif ?>
+        </div>
+    </div>
+
+    <?php if (!$block->records()): ?>
+        <section class="kk-panel" aria-labelledby="kk-first-campaign">
+            <h3 id="kk-first-campaign"><?= $escaper->escapeHtml(__('Create your first campaign')) ?></h3>
+            <?php if ($block->can('edit')): ?>
+                <p><?= $escaper->escapeHtml(__('Start with one known SKU. Save the draft, check its storefront placement, then clear the SKU filter in Review changes to review the full campaign before publishing.')) ?></p>
+                <div class="kk-recipes">
+                    <?php foreach ($block->recipes() as $code => [$label, $source]): ?>
+                        <a class="kk-recipe" href="<?= $escaper->escapeUrl($block->url('edit', [
+                            '_query' => ['recipe' => $code] + $filters,
+                        ])) ?>">
+                            <strong><?= $escaper->escapeHtml($label) ?></strong>
+                            <span><?= $escaper->escapeHtml($source) ?></span>
+                        </a>
+                    <?php endforeach ?>
+                </div>
+            <?php else: ?>
+                <p><?= $escaper->escapeHtml(__('A user with draft editing permission can create a campaign.')) ?></p>
+            <?php endif ?>
+        </section>
+    <?php else: ?>
+        <nav class="kk-tabs" aria-label="<?= $escaper->escapeHtmlAttr(__('Campaign views')) ?>">
+            <a href="<?= $escaper->escapeUrl($link(['mode' => 'list', 'page' => 1])) ?>"<?= !$calendarMode ? ' aria-current="page"' : '' ?>>
+                <?= $escaper->escapeHtml(__('Campaign list')) ?>
+            </a>
+            <a href="<?= $escaper->escapeUrl($link(['mode' => 'calendar'])) ?>"<?= $calendarMode ? ' aria-current="page"' : '' ?>>
+                <?= $escaper->escapeHtml(__('Calendar')) ?>
+            </a>
+        </nav>
+
+        <form class="kk-panel kk-filter-form" action="<?= $escaper->escapeUrl($block->url('index')) ?>" method="get" data-kk-filter>
+            <input type="hidden" name="mode" value="<?= $calendarMode ? 'calendar' : 'list' ?>">
+            <input type="hidden" name="month" value="<?= $escaper->escapeHtmlAttr($filters['month'] ?? '') ?>">
+            <div class="kk-fields">
+                <label><?= $escaper->escapeHtml(__('Name or assigned SKU')) ?>
+                    <input class="admin__control-text" name="q" maxlength="150" type="search"
+                           value="<?= $escaper->escapeHtmlAttr($filters['q'] ?? '') ?>">
+                </label>
+                <label><?= $escaper->escapeHtml(__('Status')) ?>
+                    <select class="admin__control-select" name="status">
+                        <option value=""><?= $escaper->escapeHtml(__('Any status')) ?></option>
+                        <?php foreach ($status as $code => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= ($filters['status'] ?? '') === $code ? ' selected' : '' ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach ?>
+                    </select>
+                </label>
+                <label><?= $escaper->escapeHtml(__('Store view')) ?>
+                    <select class="admin__control-select" name="store">
+                        <option value=""><?= $escaper->escapeHtml(__('Any store view')) ?></option>
+                        <?php foreach ($stores as $id => $name): ?>
+                            <option value="<?= (int) $id ?>"<?= (int) ($filters['store'] ?? 0) === $id ? ' selected' : '' ?>>
+                                <?= $escaper->escapeHtml($name) ?>
+                            </option>
+                        <?php endforeach ?>
+                    </select>
+                </label>
+                <label><?= $escaper->escapeHtml(__('Overlap')) ?>
+                    <select class="admin__control-select" name="conflict">
+                        <option value=""><?= $escaper->escapeHtml(__('Any overlap')) ?></option>
+                        <option value="1"<?= ($filters['conflict'] ?? '') === '1' ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml(__('Potential conflicts')) ?>
+                        </option>
+                    </select>
+                </label>
+            </div>
+            <div class="kk-actions">
+                <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Apply filters')) ?></button>
+                <a href="<?= $escaper->escapeUrl($block->url('index', ['_query' => ['mode' => $calendarMode ? 'calendar' : 'list']])) ?>">
+                    <?= $escaper->escapeHtml(__('Clear filters')) ?>
+                </a>
+                <button type="button" class="action-tertiary" data-kk-save-filter hidden><?= $escaper->escapeHtml(__('Save these filters')) ?></button>
+                <button type="button" class="action-tertiary" data-kk-load-filter hidden><?= $escaper->escapeHtml(__('Use saved filters')) ?></button>
+                <span class="kk-muted" role="status" data-kk-filter-status></span>
+            </div>
+        </form>
+
+        <?php if ($calendarMode): ?>
+            <?php $calendar = $block->calendar($records, $filters['month'] ?? ''); ?>
+            <section class="kk-panel" aria-labelledby="kk-calendar">
+                <div class="kk-toolbar">
+                    <h3 id="kk-calendar"><?= $escaper->escapeHtml(__('Schedule for %1', $calendar['month'])) ?></h3>
+                    <nav class="kk-actions" aria-label="<?= $escaper->escapeHtmlAttr(__('Calendar months')) ?>">
+                        <a href="<?= $escaper->escapeUrl($link(['month' => $calendar['previous']])) ?>"><?= $escaper->escapeHtml(__('Previous month')) ?></a>
+                        <a href="<?= $escaper->escapeUrl($link(['month' => $calendar['next']])) ?>"><?= $escaper->escapeHtml(__('Next month')) ?></a>
+                    </nav>
+                </div>
+                <?php if (!$calendar['dates']): ?>
+                    <p><?= $escaper->escapeHtml(__('No published transitions for these filters in this month.')) ?></p>
+                <?php endif ?>
+                <?php foreach ($calendar['dates'] as $date => $events): ?>
+                    <div class="kk-calendar-day">
+                        <strong><time datetime="<?= $escaper->escapeHtmlAttr($date) ?>"><?= $escaper->escapeHtml($date) ?></time></strong>
+                        <ul>
+                            <?php foreach ($events as $event): ?>
+                                <li>
+                                    <a href="<?= $escaper->escapeUrl($edit((int) $event['id'])) ?>"><?= $escaper->escapeHtml($event['name']) ?></a>
+                                    <?= $escaper->escapeHtml(__(' · %1 at %2 (%3)', $event['label'], $event['time'], $event['zone'])) ?>
+                                </li>
+                            <?php endforeach ?>
+                        </ul>
+                    </div>
+                <?php endforeach ?>
+            </section>
+        <?php else: ?>
+            <?php if (!$records): ?>
+                <p class="kk-panel"><?= $escaper->escapeHtml(__('No campaigns match these filters.')) ?></p>
+            <?php else: ?>
+                <div class="kk-toolbar kk-results">
+                    <p><?= $escaper->escapeHtml(__('%1 campaigns', count($records))) ?></p>
+                    <?php if ($block->can('import')): ?>
+                        <form method="get" action="<?= $escaper->escapeUrl($block->url('export')) ?>" id="kk-export-selection">
+                            <input type="hidden" name="selection" value="1">
+                            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Export selected campaigns')) ?></button>
+                        </form>
+                    <?php endif ?>
+                </div>
+                <?php if ($block->can('publish')): ?>
+                    <button type="button" class="action-secondary" data-kk-bulk hidden>
+                        <?= $escaper->escapeHtml(__('Review selected campaigns for pause')) ?>
+                    </button>
+                    <dialog data-kk-confirm aria-labelledby="kk-bulk-title" class="kk-confirmation">
+                        <h3 id="kk-bulk-title"><?= $escaper->escapeHtml(__('Pause selected campaigns')) ?></h3>
+                        <p><?= $escaper->escapeHtml(__('These live and scheduled labels will be withdrawn from the listed stores. Drafts will remain available.')) ?></p>
+                        <form method="post" action="<?= $escaper->escapeUrl($block->url('transition')) ?>">
+                            <input type="hidden" name="form_key" value="">
+                            <input type="hidden" name="operation" value="pause_many">
+                            <?php foreach ($filters as $name => $value): ?>
+                                <input type="hidden" name="back[<?= $escaper->escapeHtmlAttr($name) ?>]" value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                            <?php endforeach ?>
+                            <ul data-kk-selected></ul>
+                            <p role="status" data-kk-invalid><?= $escaper->escapeHtml(__('Select only published campaigns.')) ?></p>
+                            <div class="kk-actions">
+                                <button type="button" class="action-secondary" data-kk-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                                <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Pause these campaigns')) ?></button>
+                            </div>
+                        </form>
+                    </dialog>
+                <?php endif ?>
+                <div class="kk-table-wrap" tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Campaign results')) ?>">
+                    <table class="data-grid kk-grid">
+                        <thead>
+                            <tr>
+                                <?php if ($block->can('import') || $block->can('publish')): ?>
+                                    <th scope="col"><?= $escaper->escapeHtml(__('Select')) ?></th>
+                                <?php endif ?>
+                                <?php foreach ([__('Campaign'), __('Live and draft'), __('Store views'), __('Next transition'), __('Last saved')] as $heading): ?>
+                                    <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                                <?php endforeach ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach (array_slice($records, ($page - 1) * $pageSize, $pageSize) as $record): ?>
+                                <?php
+                                $draft = $record['draft'];
+                                $current = $block->status($record);
+                                $live = $record['live'];
+                                $event = $block->nextEvent($record);
+                                $storeNames = array_intersect_key($stores, array_flip($draft['stores']));
+                                ?>
+                                <tr>
+                                    <?php if ($block->can('import') || $block->can('publish')): ?>
+                                        <td><input type="checkbox" form="kk-export-selection" name="ids[]" value="<?= (int) $record['id'] ?>"
+                                                   data-kk-version="<?= $record['status'] === 'active' ? (int)$record['version'] : 0 ?>"
+                                                   data-kk-summary="<?= $escaper->escapeHtmlAttr(($live['name'] ?? $draft['name']) . ' · '
+                                                       . implode(', ', array_intersect_key($stores, array_flip($live['stores'] ?? [])))) ?>"
+                                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $draft['name'])) ?>"></td>
+                                    <?php endif ?>
+                                    <th scope="row">
+                                        <a href="<?= $escaper->escapeUrl($edit((int) $record['id'])) ?>"><?= $escaper->escapeHtml($draft['name']) ?></a>
+                                        <div class="kk-muted"><?= $escaper->escapeHtml($block->recipes()[$draft['recipe']][0]) ?></div>
+                                    </th>
+                                    <td>
+                                        <span class="kk-status kk-status--<?= $escaper->escapeHtmlAttr($current) ?>"><?= $escaper->escapeHtml($status[$current]) ?></span>
+                                        <?php if ($live && $block->changed($record)): ?>
+                                            <small class="kk-element-line"><?= $escaper->escapeHtml(__('Unpublished changes')) ?></small>
+                                        <?php endif ?>
+                                        <?php if ($block->potentialConflict($record)): ?>
+                                            <small class="kk-element-line"><?= $escaper->escapeHtml(__('Potential overlap. Review the draft to verify conflicts.')) ?></small>
+                                        <?php endif ?>
+                                    </td>
+                                    <td>
+                                        <?= $escaper->escapeHtml(implode(', ', $storeNames)) ?>
+                                        <?php if ($live && $draft['stores'] !== $live['stores']): ?>
+                                            <small class="kk-element-line"><?= $escaper->escapeHtml(__('Live: %1', implode(', ', array_intersect_key($stores, array_flip($live['stores']))))) ?></small>
+                                        <?php endif ?>
+                                    </td>
+                                    <td><?= $event
+                                        ? $escaper->escapeHtml(__('%1 %2 (%3)', $event[0], $block->date($event[1], $live['timezone']), $live['timezone']))
+                                        : $escaper->escapeHtml(__('No upcoming transition')) ?></td>
+                                    <td>
+                                        <?= $escaper->escapeHtml(__('%1 UTC', $record['updated_at'])) ?>
+                                        <small class="kk-element-line"><?= $escaper->escapeHtml($record['author']) ?></small>
+                                    </td>
+                                </tr>
+                            <?php endforeach ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php if ($pageCount > 1): ?>
+                    <nav class="kk-actions kk-paging" aria-label="<?= $escaper->escapeHtmlAttr(__('Campaign pages')) ?>">
+                        <?php if ($page > 1): ?>
+                            <a href="<?= $escaper->escapeUrl($link(['page' => $page - 1])) ?>"><?= $escaper->escapeHtml(__('Previous page')) ?></a>
+                        <?php endif ?>
+                        <span><?= $escaper->escapeHtml(__('Page %1 of %2', $page, $pageCount)) ?></span>
+                        <?php if ($page < $pageCount): ?>
+                            <a href="<?= $escaper->escapeUrl($link(['page' => $page + 1])) ?>"><?= $escaper->escapeHtml(__('Next page')) ?></a>
+                        <?php endif ?>
+                    </nav>
+                <?php endif ?>
+            <?php endif ?>
+        <?php endif ?>
+    <?php endif ?>
+</div>

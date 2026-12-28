@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_ProductLabels::css/campaigns.css"/>
+        <css src="KramKit_ProductLabels::css/variants.css"/>
+        <css src="KramKit_ProductLabels::css/studio.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\ProductLabels\Block\Adminhtml\Campaign"
+                   name="kramkit.productlabels.edit" template="KramKit_ProductLabels::campaign/edit.phtml">
+                <block class="Magento\Backend\Block\Admin\Formkey"
+                       name="kramkit.productlabels.token" as="formkey"
+                       template="Magento_Backend::admin/formkey.phtml"/>
+                <block class="KramKit\ProductLabels\Block\Adminhtml\Campaign"
+                       name="kramkit.productlabels.variants" as="variants"
+                       template="KramKit_ProductLabels::campaign/variants.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

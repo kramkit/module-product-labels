@@ -1,0 +1,48 @@
+type Query {
+    kramkitProductLabels(requests: [KramKitProductLabelInput!]!): [KramKitProductLabelResult!]!
+        @resolver(class: "KramKit\\ProductLabels\\Model\\Resolver\\ProductLabels")
+        @doc(description: "Resolve visible Product Labels for up to 120 catalog placements in the current store and shopper context.")
+        @cache(cacheable: false)
+}
+
+input KramKitProductLabelInput {
+    product: Int! @doc(description: "The visible catalog product entity ID.")
+    selected: Int @doc(description: "The fully selected configurable child entity ID, when applicable.")
+    surface: KramKitProductLabelSurface! @doc(description: "The catalog placement that requested the labels.")
+}
+
+enum KramKitProductLabelSurface {
+    list
+    product
+    widget
+    related
+    upsell
+    crosssell
+    wishlist
+    compare
+}
+
+type KramKitProductLabelResult {
+    product: Int!
+    selected: Int
+    surface: KramKitProductLabelSurface!
+    labels: [KramKitProductLabel!]!
+}
+
+type KramKitProductLabel {
+    text: String!
+    short_text: String!
+    detail: String!
+    url: String!
+    image: String!
+    scale: Int!
+    border: Int!
+    radius: Int!
+    inset: Int!
+    style: String!
+    color: String!
+    foreground: String!
+    position: String!
+    family: String!
+    end: Float! @doc(description: "Exclusive validity boundary in Unix seconds. Zero indicates an open end.")
+}

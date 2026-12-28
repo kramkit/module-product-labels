@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="head.additional">
+            <block class="KramKit\ProductLabels\Block\Storefront\Loader" name="kramkit.product.labels.style"
+                   template="KramKit_ProductLabels::style.phtml" ifconfig="kramkit_productlabels/general/enabled"/>
+        </referenceBlock>
+        <referenceContainer name="before.body.end">
+            <block class="KramKit\ProductLabels\Block\Storefront\Loader" name="kramkit.product.labels.loader"
+                   template="KramKit_ProductLabels::loader.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

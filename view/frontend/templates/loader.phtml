@@ -1,0 +1,12 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<!--kramkit:loader--><span hidden
+      data-kramkit-label-endpoint="<?= $escaper->escapeUrl($block->getUrl('productlabels/label/batch', ['_nosid' => true])) ?>"
+      data-kramkit-preview-open="<?= $escaper->escapeHtmlAttr(__('Draft preview · Guest · Snapshot only')) ?>"
+      data-kramkit-preview-exit="<?= $escaper->escapeHtmlAttr(__('Return to live page')) ?>"
+      data-kramkit-preview-error="<?= $escaper->escapeHtmlAttr(__('Preview unavailable or expired. Open another preview from Admin.')) ?>"
+      data-kramkit-label-removed="<?= $escaper->escapeHtmlAttr(__('Previous product label removed.')) ?>"
+      data-kramkit-label-details="<?= $escaper->escapeHtmlAttr(__('Details')) ?>"></span>
+<script data-kramkit-runtime defer fetchpriority="low" src="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_ProductLabels::js/labels.js')) ?>"></script><!--/kramkit:loader-->

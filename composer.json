@@ -1,0 +1,57 @@
+{
+    "name": "kramkit/module-product-labels",
+    "description": "Review, schedule and explain product labels on Magento Open Source",
+    "type": "magento2-module",
+    "license": "MIT",
+    "homepage": "https://kramkit.com/",
+    "require": {
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
+        "ext-intl": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "laminas/laminas-http": "^2.17",
+        "magento/framework": "^103.0.7",
+        "magento/module-authorization": "^100.4",
+        "magento/module-backend": "^102.0",
+        "magento/module-catalog": "^104.0",
+        "magento/module-catalog-graph-ql": "^100.4",
+        "magento/module-catalog-inventory": "^100.4",
+        "magento/module-catalog-rule": "^101.2",
+        "magento/module-checkout": "^100.4",
+        "magento/module-config": "^101.2",
+        "magento/module-configurable-product": "^100.4",
+        "magento/module-cron": "^100.4",
+        "magento/module-customer": "^103.0",
+        "magento/module-eav": "^102.1",
+        "magento/module-graph-ql": "^100.4",
+        "magento/module-indexer": "^100.4",
+        "magento/module-integration": "^100.4",
+        "magento/module-inventory-configuration-api": "^1.2",
+        "magento/module-inventory-indexer": "^2.0",
+        "magento/module-inventory-sales-api": "^1.2",
+        "magento/module-quote": "^101.2",
+        "magento/module-review": "^100.4",
+        "magento/module-sales": "^103.0",
+        "magento/module-store": "^101.1",
+        "magento/module-tax": "^100.4",
+        "magento/module-ui": "^101.2",
+        "magento/module-user": "^101.2",
+        "magento/module-webapi": "^100.4",
+        "magento/module-wishlist": "^101.2",
+        "php": "^8.2",
+        "psr/log": "^2.0 || ^3.0",
+        "symfony/console": "^6.4 || ^7.0 || ^8.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "KramKit\\ProductLabels\\": ""
+        },
+        "exclude-from-classmap": [
+            "/Test/"
+        ]
+    }
+}

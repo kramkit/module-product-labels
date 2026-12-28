@@ -1,0 +1,732 @@
+<?php
+/** @var \KramKit\ProductLabels\Block\Adminhtml\Campaign $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$filters = $block->filters();
+$listUrl = $block->url('index', ['_query' => $filters]);
+try {
+    $record = $block->record();
+    $state = $block->editState($record);
+} catch (\Magento\Framework\Exception\LocalizedException $error) {
+    ?>
+    <div class="message message-error"><?= $escaper->escapeHtml($error->getMessage()) ?></div>
+    <a href="<?= $escaper->escapeUrl($listUrl) ?>"><?= $escaper->escapeHtml(__('Back to campaigns')) ?></a>
+    <?php
+    return;
+}
+$id = (int) ($record['id'] ?? 0);
+$fields = $state['fields'];
+$saved = $state['saved_fields'];
+$version = (int) $state['version'];
+$currentVersion = (int) ($record['version'] ?? 0);
+$stale = $version !== $currentVersion;
+$draft = $record['draft'] ?? null;
+$live = $record['live'] ?? null;
+$stores = $block->stores();
+$groups = $block->groups();
+$recipes = $block->recipes();
+$mayEdit = $block->can('edit');
+$mayDiagnose = $block->can('diagnose');
+$positions = $block->positionNames();
+$surfaces = $block->surfaceNames();
+$styles = ['pill' => __('Pill'), 'rectangle' => __('Rectangle'), 'outline' => __('Outline'),
+    'ribbon' => __('Ribbon'), 'round' => __('Round'), 'compact' => __('Compact')];
+$variants = ['auto' => __('Automatic'), 'parent' => __('Parent only'), 'selected' => __('Selected variant only')];
+$storeDefault = (int) ($fields['stores'][0] ?? array_key_first($stores));
+$groupDefault = (int) ($fields['groups'][0] ?? 0);
+$prefill = $block->text($block->getRequest()->getParam('inspect'));
+$initializer = json_encode([
+    'KramKit_ProductLabels/js/design' => [],
+    'KramKit_ProductLabels/js/studio' => [],
+    'KramKit_ProductLabels/js/editor' => [
+        'recipes' => array_map(static fn (array $recipe): array => array_map(
+            static fn (mixed $value): string => (string) $value,
+            $recipe
+        ), $recipes),
+        'hasDraft' => (bool) $draft,
+        'sameDraft' => $fields === $saved && !$stale && !(int) $block->getRequest()->getParam('duplicate'),
+    ],
+], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+$attr = static fn (string $name): string => $escaper->escapeHtmlAttr($block->text($fields[$name] ?? ''));
+$navigation = static function () use ($filters, $escaper): void {
+    foreach ($filters as $key => $value): ?>
+        <input type="hidden" name="back[<?= $escaper->escapeHtmlAttr($key) ?>]"
+               value="<?= $escaper->escapeHtmlAttr($value) ?>">
+    <?php endforeach;
+};
+?>
+<div class="kk-labels" data-mage-init="<?= $escaper->escapeHtmlAttr($initializer) ?>">
+    <div class="kk-toolbar">
+        <div>
+            <a href="<?= $escaper->escapeUrl($listUrl) ?>"><?= $escaper->escapeHtml(__('Back to campaigns')) ?></a>
+            <h2><?= $escaper->escapeHtml($draft ? $draft['name'] : __('New campaign')) ?></h2>
+            <?php if ($record): ?>
+                <p>
+                    <span class="kk-status kk-status--<?= $escaper->escapeHtmlAttr($block->status($record)) ?>">
+                        <?= $escaper->escapeHtml($block->statusOptions()[$block->status($record)]) ?>
+                    </span>
+                    <?= $escaper->escapeHtml(__('Last saved %1 UTC by %2', $record['updated_at'], $record['author'])) ?>
+                    <small><?= $escaper->escapeHtml(__('Campaign key: %1', $record['external_key'])) ?></small>
+                </p>
+            <?php endif ?>
+        </div>
+        <div class="kk-actions">
+            <?php if ($id && $mayEdit): ?>
+                <a class="action-secondary" href="<?= $escaper->escapeUrl($block->url('edit', ['duplicate' => $id, '_query' => $filters])) ?>">
+                    <?= $escaper->escapeHtml(__('Duplicate as draft')) ?>
+                </a>
+            <?php endif ?>
+            <?php if ($mayEdit): ?>
+                <button type="button" class="action-secondary" data-kk-undo hidden><?= $escaper->escapeHtml(__('Undo last field change')) ?></button>
+                <button type="submit" form="kk-campaign-form" class="action-primary"><?= $escaper->escapeHtml(__('Save draft')) ?></button>
+            <?php endif ?>
+        </div>
+    </div>
+
+    <?php if ($state['error'] !== ''): ?>
+        <div class="message message-error kk-message" role="alert" tabindex="-1" data-kk-server-error>
+            <strong><?= $escaper->escapeHtml(__('Check the draft fields and try again.')) ?></strong>
+            <div><?= $escaper->escapeHtml($state['error']) ?></div>
+        </div>
+    <?php endif ?>
+    <?php if ($stale): ?>
+        <details class="kk-panel" open>
+            <summary><?= $escaper->escapeHtml(__('Compare your changes with the latest saved draft')) ?></summary>
+            <div class="kk-table-wrap">
+                <table class="data-grid">
+                    <thead><tr>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Field')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Your entry')) ?></th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Latest saved entry')) ?></th>
+                    </tr></thead>
+                    <tbody>
+                        <?php foreach ($saved as $key => $latest): ?>
+                            <?php if ($fields[$key] !== $latest): ?>
+                                <tr>
+                                    <th scope="row"><?= $escaper->escapeHtml(__(ucfirst(str_replace('_', ' ', $key)))) ?></th>
+                                    <?php foreach ([$fields[$key], $latest] as $value): ?>
+                                        <td><?= $escaper->escapeHtml(is_array($value) || is_bool($value)
+                                            ? (string) json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE)
+                                            : $block->text($value)) ?></td>
+                                    <?php endforeach ?>
+                                </tr>
+                            <?php endif ?>
+                        <?php endforeach ?>
+                    </tbody>
+                </table>
+            </div>
+            <label class="kk-element-line">
+                <input type="checkbox" data-kk-use-latest data-version="<?= $currentVersion ?>">
+                <?= $escaper->escapeHtml(__('I reviewed the latest version and want to save my entries over it.')) ?>
+            </label>
+        </details>
+    <?php endif ?>
+
+    <div class="kk-editor-grid">
+        <form id="kk-campaign-form" class="kk-editor" action="<?= $escaper->escapeUrl($block->url('save')) ?>" method="post" data-kk-campaign>
+            <?= /* @noEscape */ $block->getChildHtml('formkey') ?>
+            <input type="hidden" name="id" value="<?= $id ?>">
+            <input type="hidden" name="version" value="<?= $version ?>" data-kk-version>
+            <?php $navigation(); ?>
+            <?php if (!$mayEdit && $mayDiagnose): ?>
+                <p class="kk-panel"><?= $escaper->escapeHtml(__('You can change these values for a preview. Saving requires draft editing permission.')) ?></p>
+            <?php endif ?>
+            <div class="kk-draft-recovery" data-kk-recovery hidden>
+                <span data-kk-recovery-status><?= $escaper->escapeHtml(__('An unsaved draft is available in this browser tab.')) ?></span>
+                <div class="kk-actions">
+                    <button class="action-secondary" type="button" data-kk-recover><?= $escaper->escapeHtml(__('Recover changes')) ?></button>
+                    <button class="action-tertiary" type="button" data-kk-discard><?= $escaper->escapeHtml(__('Discard recovery copy')) ?></button>
+                </div>
+            </div>
+            <fieldset class="kk-editor-fields"<?= !$mayEdit && !$mayDiagnose ? ' disabled' : '' ?>>
+                <legend class="kk-visually-hidden"><?= $escaper->escapeHtml(__('Campaign draft')) ?></legend>
+                <section class="kk-panel" aria-labelledby="kk-rule">
+                    <h3 id="kk-rule"><?= $escaper->escapeHtml(__('Campaign rule')) ?></h3>
+                    <div class="kk-fields">
+                        <label><?= $escaper->escapeHtml(__('Campaign name')) ?>
+                            <input class="admin__control-text" name="campaign[name]" value="<?= $attr('name') ?>" maxlength="100" required>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Recipe')) ?>
+                            <select class="admin__control-select" name="campaign[recipe]" aria-describedby="kk-recipe-evidence">
+                                <?php foreach ($recipes as $code => [$label]): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $fields['recipe'] === $code ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach ?>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="kk-rule-summary" id="kk-recipe-evidence" data-kk-evidence>
+                        <?= $escaper->escapeHtml($recipes[$fields['recipe']][1] ?? '') ?>
+                    </div>
+                    <p class="kk-muted kk-element-line" data-kk-rule-summary></p>
+                    <button class="action-tertiary" type="button" data-kk-recipe-defaults hidden><?= $escaper->escapeHtml(__('Use recipe copy and placement')) ?></button>
+                    <div class="kk-fields kk-rule-numbers">
+                        <label data-kk-for="sale amount"><?= $escaper->escapeHtml(__('Minimum saving')) ?>
+                            <input class="admin__control-text" type="number" min="0" step="any" name="campaign[minimum]" value="<?= $attr('minimum') ?>">
+                            <small data-kk-minimum-unit><?= $escaper->escapeHtml(__('Percent for actual savings, amount for fixed savings')) ?></small>
+                        </label>
+                        <label data-kk-for="low_stock back_in_stock ending bestseller trending top_rated"><?= $escaper->escapeHtml(__('Threshold')) ?>
+                            <input class="admin__control-text" type="number" min="0" step="any" name="campaign[threshold]" value="<?= $attr('threshold') ?>">
+                            <small data-kk-threshold-unit><?= $escaper->escapeHtml(__('Threshold units depend on the recipe')) ?></small>
+                        </label>
+                        <label data-kk-for="bestseller trending"><?= $escaper->escapeHtml(__('Sales period')) ?>
+                            <select class="admin__control-select" name="campaign[signal_window]">
+                                <?php foreach (['default' => __('Recipe default'), 7 => __('7 days'), 14 => __('14 days'), 30 => __('30 days')] as $days => $period): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($days) ?>"<?= (string)$fields['signal_window'] === (string)$days ? ' selected' : '' ?>><?= $escaper->escapeHtml($period) ?></option>
+                                <?php endforeach ?>
+                            </select>
+                            <small><?= $escaper->escapeHtml(__('Bestsellers default to 30 days. Trending compares 7 days with the preceding 7 by default.')) ?></small>
+                        </label>
+                    </div>
+                    <label class="kk-check" data-kk-for="exclusive">
+                        <input type="checkbox" name="campaign[confirmed]" value="1"<?= $fields['confirmed'] ? ' checked' : '' ?>>
+                        <?= $escaper->escapeHtml(__('This selection is exclusive to the chosen store view.')) ?>
+                    </label>
+                    <details class="kk-details">
+                        <summary><?= $escaper->escapeHtml(__('Advanced conditions')) ?></summary>
+                        <p><?= $escaper->escapeHtml(__('Add conditions within your existing product selection. A missing attribute cannot satisfy a comparison.')) ?></p>
+                        <div data-kk-condition-builder></div>
+                        <label><?= $escaper->escapeHtml(__('Condition tree JSON')) ?>
+                            <textarea class="admin__control-textarea kk-code" rows="5" name="campaign[conditions]"
+                                      placeholder='{"all":[{"field":"sku","op":"in","value":["SKU-01"]}]}'><?= $escaper->escapeHtml($fields['conditions']) ?></textarea>
+                        </label>
+                    </details>
+                </section>
+
+                <section class="kk-panel" aria-labelledby="kk-target">
+                    <h3 id="kk-target"><?= $escaper->escapeHtml(__('Audience and products')) ?></h3>
+                    <div class="kk-fields">
+                        <label><?= $escaper->escapeHtml(__('Store views')) ?>
+                            <select class="admin__control-multiselect" name="campaign[stores][]" multiple required>
+                                <?php foreach ($stores as $store => $name): ?>
+                                    <option value="<?= $store ?>"<?= in_array($store, $fields['stores'], true) || in_array((string) $store, $fields['stores'], true) ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($name) ?>
+                                    </option>
+                                <?php endforeach ?>
+                            </select>
+                            <small><?= $escaper->escapeHtml(__('Choose every store view where shoppers should see the campaign.')) ?></small>
+                            <?php if ($block->restrictions()): ?>
+                                <small><?= $escaper->escapeHtml(__('Store views available to you depend on your Admin role.')) ?></small>
+                            <?php endif ?>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Customer groups')) ?>
+                            <select class="admin__control-multiselect" name="campaign[groups][]" multiple>
+                                <?php foreach ($groups as $group => $name): ?>
+                                    <option value="<?= $group ?>"<?= in_array($group, $fields['groups'], true) || in_array((string) $group, $fields['groups'], true) ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($name) ?>
+                                    </option>
+                                <?php endforeach ?>
+                            </select>
+                            <small><?= $escaper->escapeHtml(__('Leave empty to include all groups.')) ?></small>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Included SKUs')) ?>
+                            <textarea class="admin__control-textarea" name="campaign[skus]" rows="3"><?= $escaper->escapeHtml($fields['skus']) ?></textarea>
+                            <small><?= $escaper->escapeHtml(__('One SKU per line.')) ?></small>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Excluded SKUs')) ?>
+                            <textarea class="admin__control-textarea" name="campaign[exclude]" rows="3"><?= $escaper->escapeHtml($fields['exclude']) ?></textarea>
+                            <small><?= $escaper->escapeHtml(__('One SKU per line. An exclusion takes priority.')) ?></small>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Included category IDs')) ?>
+                            <textarea class="admin__control-textarea" name="campaign[categories]" rows="3"><?= $escaper->escapeHtml($fields['categories']) ?></textarea>
+                            <small><?= $escaper->escapeHtml(__('One category ID per line.')) ?></small>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Configurable products')) ?>
+                            <select class="admin__control-select" name="campaign[variant]">
+                                <?php foreach ($variants as $code => $label): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $fields['variant'] === $code ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach ?>
+                            </select>
+                            <small><?= $escaper->escapeHtml(__('Automatic updates the label for the exact selection when verified.')) ?></small>
+                        </label>
+                    </div>
+                    <label class="kk-check">
+                        <input type="checkbox" name="campaign[all_products]" value="1"<?= $fields['all_products'] ? ' checked' : '' ?>>
+                        <?= $escaper->escapeHtml(__('Consider all products in the selected stores')) ?>
+                    </label>
+                    <label class="kk-check kk-scope-check" data-kk-scope>
+                        <input type="checkbox" name="confirm_scope" value="1">
+                        <?= $escaper->escapeHtml(__('I reviewed the audience and intend to include the whole catalog.')) ?>
+                    </label>
+                </section>
+
+                <section class="kk-panel" aria-labelledby="kk-schedule">
+                    <h3 id="kk-schedule"><?= $escaper->escapeHtml(__('Schedule')) ?></h3>
+                    <p><?= $escaper->escapeHtml(__('The start is inclusive and the end is exclusive. Leave either empty to keep that boundary open.')) ?></p>
+                    <div class="kk-fields">
+                        <label class="kk-span"><?= $escaper->escapeHtml(__('Campaign time zone')) ?>
+                            <input class="admin__control-text" name="campaign[timezone]" value="<?= $attr('timezone') ?>" list="kk-zones" required>
+                            <datalist id="kk-zones">
+                                <?php foreach (\DateTimeZone::listIdentifiers() as $zone): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($zone) ?>"></option>
+                                <?php endforeach ?>
+                            </datalist>
+                        </label>
+                        <?php foreach (['start' => __('Start time'), 'end' => __('End time')] as $boundary => $label): ?>
+                            <label><?= $escaper->escapeHtml($label) ?>
+                                <input class="admin__control-text" type="datetime-local" step="1" name="campaign[<?= $boundary ?>_local]"
+                                       value="<?= $attr($boundary . '_local') ?>">
+                                <?php if ($draft && (int) ($draft[$boundary] ?? 0)): ?>
+                                    <small><?= $escaper->escapeHtml(__('Saved: %1 (%2 UTC)',
+                                        $block->date((int) $draft[$boundary], $draft['timezone']),
+                                        $block->date((int) $draft[$boundary], 'UTC', 'Y-m-d H:i'))) ?></small>
+                                <?php endif ?>
+                            </label>
+                            <label><?= $escaper->escapeHtml(__('%1 UTC offset', $label)) ?>
+                                <input class="admin__control-text" name="campaign[<?= $boundary ?>_offset]" value="<?= $attr($boundary . '_offset') ?>"
+                                       placeholder="+00:00" pattern="[+\-][0-9]{2}:[0-9]{2}" maxlength="6">
+                                <small><?= $escaper->escapeHtml(__('Only needed when the local time occurs twice.')) ?></small>
+                            </label>
+                        <?php endforeach ?>
+                    </div>
+                </section>
+
+                <section class="kk-panel" aria-labelledby="kk-copy">
+                    <h3 id="kk-copy"><?= $escaper->escapeHtml(__('Copy and design')) ?></h3>
+                    <div class="kk-fields">
+                        <label><?= $escaper->escapeHtml(__('Label text')) ?>
+                            <input class="admin__control-text" name="campaign[text]" value="<?= $attr('text') ?>" maxlength="140" required>
+                            <small><?= $escaper->escapeHtml(__('Use {name}, {sku} or {end_date} for a scheduled end in the store time zone. Savings recipes support {percent} and {amount}.')) ?></small>
+                        </label>
+                        <small class="kk-span" data-kk-for="bestseller trending"><?= $escaper->escapeHtml(__('Use {sales_count} for net units sold and {period_days} for the selected period.')) ?></small>
+                        <label><?= $escaper->escapeHtml(__('Short text')) ?>
+                            <input class="admin__control-text" name="campaign[short_text]" value="<?= $attr('short_text') ?>" maxlength="60">
+                            <small><?= $escaper->escapeHtml(__('Use concise wording for narrow cards.')) ?></small>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Accessible offer details')) ?>
+                            <input class="admin__control-text" name="campaign[detail]" value="<?= $attr('detail') ?>" maxlength="400">
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Offer link')) ?>
+                            <input class="admin__control-text" name="campaign[url]" value="<?= $attr('url') ?>" maxlength="2048" placeholder="/offers">
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Style')) ?>
+                            <select class="admin__control-select" name="campaign[style]">
+                                <?php foreach ($styles as $code => $label): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $fields['style'] === $code ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach ?>
+                            </select>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Preferred placement')) ?>
+                            <select class="admin__control-select" name="campaign[position]">
+                                <?php foreach ($positions as $code => $label): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $fields['position'] === $code ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach ?>
+                            </select>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Background color')) ?>
+                            <input class="admin__control-text" name="campaign[color]" value="<?= $attr('color') ?>" pattern="#[0-9a-fA-F]{6}" required>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Text color')) ?>
+                            <input class="admin__control-text" name="campaign[foreground]" value="<?= $attr('foreground') ?>" pattern="#[0-9a-fA-F]{6}" required>
+                        </label>
+                    </div>
+                    <details class="kk-studio" data-kk-studio>
+                        <summary><?= $escaper->escapeHtml(__('Design library and brand colors')) ?></summary>
+                        <p class="kk-muted"><?= $escaper->escapeHtml(__('Choose a style for the base design. Placement, content, targeting and surface overrides stay as they are.')) ?></p>
+                        <div class="kk-looks" data-looks></div>
+                        <div class="kk-samples" data-samples></div>
+                        <div class="kk-actions">
+                            <button type="button" class="action-secondary" data-look-undo disabled><?= $escaper->escapeHtml(__('Undo design')) ?></button>
+                            <span role="status" data-look-status></span>
+                        </div>
+                        <p data-look-warning class="kk-warning-text" aria-live="polite"></p>
+                        <?php if ($mayEdit && $stores): ?>
+                            <h4><?= $escaper->escapeHtml(__('Store palette')) ?></h4>
+                            <p class="kk-muted"><?= $escaper->escapeHtml(__('Save the current background and text as a shared pair. Campaigns keep their own copy when a palette changes.')) ?></p>
+                            <div data-palette data-url="<?= $escaper->escapeUrl($block->url('palette')) ?>">
+                                <div class="kk-fields">
+                                    <label><?= $escaper->escapeHtml(__('Palette store view')) ?>
+                                        <select class="admin__control-select" data-palette-store>
+                                            <?php foreach ($stores as $storeId => $storeName): ?>
+                                                <option value="<?= (int)$storeId ?>"<?= (int)$storeId === $storeDefault ? ' selected' : '' ?>><?= $escaper->escapeHtml($storeName) ?></option>
+                                            <?php endforeach ?>
+                                        </select>
+                                    </label>
+                                    <label><?= $escaper->escapeHtml(__('Color pair')) ?><select class="admin__control-select" data-palette-slot></select></label>
+                                    <label><?= $escaper->escapeHtml(__('Pair name')) ?><input class="admin__control-text" data-palette-name maxlength="40"></label>
+                                    <label><?= $escaper->escapeHtml(__('Saved versions')) ?><select class="admin__control-select" data-palette-history></select></label>
+                                </div>
+                                <div class="kk-actions">
+                                    <button class="action-secondary" type="button" data-palette-apply disabled><?= $escaper->escapeHtml(__('Use saved pair')) ?></button>
+                                    <button class="action-secondary" type="button" data-palette-save disabled><?= $escaper->escapeHtml(__('Save current colors as new version')) ?></button>
+                                    <button class="action-tertiary" type="button" data-palette-refresh><?= $escaper->escapeHtml(__('Reload palette')) ?></button>
+                                </div>
+                                <p data-palette-status role="status"></p>
+                            </div>
+                        <?php endif ?>
+                    </details>
+                    <details class="kk-panel">
+                        <summary><?= $escaper->escapeHtml(__('Brand styles and surface overrides')) ?></summary>
+                        <p><?= $escaper->escapeHtml(__('Copy a saved design without changing its source. Leave a surface on the campaign design to inherit later edits.')) ?></p>
+                        <?php
+                        $designs = [];
+                        foreach ($block->records() as $source) {
+                            $values = array_intersect_key($source['draft'], array_flip(\KramKit\ProductLabels\Model\Validator::DESIGN));
+                            $designs[json_encode($values, JSON_THROW_ON_ERROR)] = $source['draft']['name'];
+                        }
+                        ?>
+                        <div class="kk-fields">
+                            <label><?= $escaper->escapeHtml(__('Copy design from')) ?>
+                                <select class="admin__control-select" data-kk-design>
+                                    <option value=""><?= $escaper->escapeHtml(__('Choose a saved campaign')) ?></option>
+                                    <?php foreach ($designs as $json => $name): ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr($json) ?>"><?= $escaper->escapeHtml($name) ?></option>
+                                    <?php endforeach ?>
+                                </select>
+                            </label>
+                            <?php foreach ([
+                                'scale' => [__('Text scale (%)'), 90, 150], 'inset' => [__('Corner inset (px)'), 0, 32],
+                                'border' => [__('Border (px)'), -1, 6], 'radius' => [__('Corner radius (px)'), -1, 48]
+                            ] as $field => [$title, $min, $max]): ?>
+                                <label><?= $escaper->escapeHtml($title) ?>
+                                    <input class="admin__control-text" type="number" min="<?= (int)$min ?>" max="<?= (int)$max ?>"
+                                           step="1" name="campaign[<?= $escaper->escapeHtmlAttr($field) ?>]" value="<?= $attr($field) ?>" required>
+                                    <?php if ($min < 0): ?>
+                                        <small><?= $escaper->escapeHtml(__('Use −1 for the style default.')) ?></small>
+                                    <?php endif ?>
+                                </label>
+                            <?php endforeach ?>
+                        </div>
+                        <details>
+                            <summary><?= $escaper->escapeHtml(__('Choose a design for each surface')) ?></summary>
+                            <div class="kk-fields">
+                                <?php foreach ($surfaces as $surface => $title):
+                                    $selected = $fields['overrides'][$surface] ?? '';
+                                    $selected = is_string($selected) ? $selected : '';
+                                    $options = $designs;
+                                    if ($selected !== '' && !isset($options[$selected])) {
+                                        $options[$selected] = __('Saved snapshot');
+                                    }
+                                    ?>
+                                    <label><?= $escaper->escapeHtml($title) ?>
+                                        <select class="admin__control-select" name="campaign[overrides][<?= $escaper->escapeHtmlAttr($surface) ?>]">
+                                            <option value=""><?= $escaper->escapeHtml(__('Campaign design')) ?></option>
+                                            <?php foreach ($options as $json => $name): ?>
+                                                <option value="<?= $escaper->escapeHtmlAttr($json) ?>"<?= $selected === $json ? ' selected' : '' ?>><?= $escaper->escapeHtml($name) ?></option>
+                                            <?php endforeach ?>
+                                        </select>
+                                    </label>
+                                <?php endforeach ?>
+                            </div>
+                        </details>
+                    </details>
+                    <p class="kk-muted" data-kk-contrast></p>
+                    <div class="kk-fields">
+                        <label><?= $escaper->escapeHtml(__('Campaign family')) ?>
+                            <input class="admin__control-text" name="campaign[family]" value="<?= $attr('family') ?>"
+                                   maxlength="48" pattern="[a-z][a-z0-9_\-]*" list="kk-families" required>
+                            <datalist id="kk-families"><option value="offer"></option><option value="discovery"></option><option value="availability"></option></datalist>
+                            <small><?= $escaper->escapeHtml(__('Only one label per family can win in a given product context.')) ?></small>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Priority')) ?>
+                            <input class="admin__control-text" type="number" name="campaign[priority]" value="<?= $attr('priority') ?>"
+                                   min="-1000000" max="1000000" step="1" required>
+                            <small><?= $escaper->escapeHtml(__('Smaller numbers win. For a tie, the older campaign ID wins.')) ?></small>
+                        </label>
+                    </div>
+                    <fieldset class="kk-checks">
+                        <legend><?= $escaper->escapeHtml(__('Storefront surfaces')) ?></legend>
+                        <?php foreach ($surfaces as $code => $label): ?>
+                            <label class="kk-check">
+                                <input type="checkbox" name="campaign[surfaces][]" value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                                    <?= in_array($code, $fields['surfaces'], true) ? ' checked' : '' ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </label>
+                        <?php endforeach ?>
+                    </fieldset>
+                    <label class="kk-element-line"><?= $escaper->escapeHtml(__('Label image')) ?>
+                        <input class="admin__control-text" name="campaign[image]" value="<?= $attr('image') ?>" readonly>
+                    </label>
+                    <?php if ($mayEdit && $block->can('assets')): ?>
+                        <div class="kk-actions" data-kk-upload hidden>
+                            <label><?= $escaper->escapeHtml(__('Upload PNG, JPEG or WebP')) ?>
+                                <input type="file" accept="image/png,image/jpeg,image/webp" data-kk-file>
+                            </label>
+                            <button type="button" class="action-secondary" data-kk-upload-button
+                                    data-url="<?= $escaper->escapeUrl($block->url('upload')) ?>"><?= $escaper->escapeHtml(__('Upload image')) ?></button>
+                            <button type="button" class="action-tertiary" data-kk-remove-image><?= $escaper->escapeHtml(__('Clear image')) ?></button>
+                        </div>
+                        <p class="kk-muted" role="status" data-kk-upload-result></p>
+                    <?php endif ?>
+                    <details class="kk-details">
+                        <summary><?= $escaper->escapeHtml(__('Store-view copy')) ?></summary>
+                        <p><?= $escaper->escapeHtml(__('Blank translations inherit the campaign copy. Only selected store views use overrides.')) ?></p>
+                        <?php foreach ($stores as $store => $name): ?>
+                            <fieldset class="kk-translation" data-kk-translation="<?= $store ?>">
+                                <legend><?= $escaper->escapeHtml($name) ?></legend>
+                                <div class="kk-fields">
+                                    <?php foreach (['text' => [__('Label text'), 140], 'short_text' => [__('Short text'), 60], 'detail' => [__('Offer details'), 400]] as $code => [$label, $max]): ?>
+                                        <label><?= $escaper->escapeHtml($label) ?>
+                                            <input class="admin__control-text" name="campaign[translations][<?= $store ?>][<?= $code ?>]"
+                                                   value="<?= $escaper->escapeHtmlAttr($block->text($fields['translations'][$store][$code] ?? '')) ?>"
+                                                   maxlength="<?= $max ?>">
+                                        </label>
+                                    <?php endforeach ?>
+                                </div>
+                            </fieldset>
+                        <?php endforeach ?>
+                    </details>
+                </section>
+            </fieldset>
+        </form>
+
+        <aside class="kk-side" aria-label="<?= $escaper->escapeHtmlAttr(__('Campaign preview and publication')) ?>">
+            <?php if ($mayDiagnose): ?>
+                <section class="kk-panel" aria-labelledby="kk-preview">
+                    <h3 id="kk-preview"><?= $escaper->escapeHtml(__('Preview and review')) ?></h3>
+                    <p><?= $escaper->escapeHtml(__('Review a store view, customer group and surface, then change those settings to compare another audience. Future dates use current catalog facts.')) ?></p>
+                    <p><a href="<?= $escaper->escapeUrl($block->url('readiness', ['_query' => ['store' => $storeDefault]])) ?>">
+                        <?= $escaper->escapeHtml(__('Check storefront theme and placements')) ?></a></p>
+                    <div class="kk-fields" data-kk-context>
+                        <label><?= $escaper->escapeHtml(__('Store view')) ?>
+                            <select class="admin__control-select" name="preview[store]">
+                                <?php foreach ($stores as $store => $name): ?>
+                                    <option value="<?= $store ?>"<?= $storeDefault === $store ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($name) ?><?= $block->enabled($store) ? '' : $escaper->escapeHtml(__(' (disabled)')) ?>
+                                    </option>
+                                <?php endforeach ?>
+                            </select>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Customer group')) ?>
+                            <select class="admin__control-select" name="preview[group]">
+                                <?php foreach ($groups as $group => $name): ?>
+                                    <option value="<?= $group ?>"<?= $groupDefault === $group ? ' selected' : '' ?>><?= $escaper->escapeHtml($name) ?></option>
+                                <?php endforeach ?>
+                            </select>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Surface')) ?>
+                            <select class="admin__control-select" name="preview[surface]">
+                                <?php foreach ($surfaces as $code => $label): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($code) ?>"<?= $code === ($fields['surfaces'][0] ?? '') ? ' selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach ?>
+                            </select>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Card width')) ?>
+                            <select class="admin__control-select" data-kk-width>
+                                <option value="160">160 px</option><option value="240" selected>240 px</option><option value="360">360 px</option>
+                            </select>
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Preview time in the campaign zone')) ?>
+                            <input class="admin__control-text" type="datetime-local" step="1" name="preview[local]"
+                                   value="<?= $escaper->escapeHtmlAttr((int) ($draft['start'] ?? 0) > time() ? $fields['start_local'] : '') ?>">
+                        </label>
+                        <label><?= $escaper->escapeHtml(__('Preview UTC offset')) ?>
+                            <input class="admin__control-text" name="preview[offset]" placeholder="+00:00" maxlength="6"
+                                   value="<?= $escaper->escapeHtmlAttr((int) ($draft['start'] ?? 0) > time() ? $fields['start_offset'] : '') ?>">
+                        </label>
+                    </div>
+                    <details class="kk-details"<?= $prefill !== '' ? ' open' : '' ?>>
+                        <summary><?= $escaper->escapeHtml(__('Inspect a specific SKU or variant')) ?></summary>
+                        <div class="kk-fields" data-kk-context>
+                            <label class="kk-span"><?= $escaper->escapeHtml(__('Look up SKUs')) ?>
+                                <textarea class="admin__control-textarea" name="preview[skus]" rows="2"><?= $escaper->escapeHtml($prefill) ?></textarea>
+                                <small><?= $escaper->escapeHtml(__('Optional. Enter one SKU per line. Clear this field for a campaign-wide review.')) ?></small>
+                            </label>
+                            <label><?= $escaper->escapeHtml(__('Configurable parent SKU')) ?>
+                                <input class="admin__control-text" name="preview[parent]" maxlength="64">
+                            </label>
+                            <label><?= $escaper->escapeHtml(__('Selected variant SKU')) ?>
+                                <input class="admin__control-text" name="preview[child]" maxlength="64">
+                            </label>
+                        </div>
+                        <?= /* @noEscape */ $block->getChildHtml('variants') ?>
+                    </details>
+                    <button class="action-primary" type="button" data-kk-review data-url="<?= $escaper->escapeUrl($block->url('review')) ?>" hidden>
+                        <?= $escaper->escapeHtml(__('Review changes')) ?>
+                    </button>
+                    <button class="action-secondary" type="button" data-kk-theme data-url="<?= $escaper->escapeUrl($block->url('theme')) ?>">
+                        <?= $escaper->escapeHtml(__('Open guest product-page preview')) ?>
+                    </button>
+                    <p class="kk-muted"><?= $escaper->escapeHtml(__('Enter one product SKU and clear the variant fields for a 90-second guest preview. The draft needs to target the Product page surface. Opens in a new tab.')) ?></p>
+                    <details class="kk-details">
+                        <summary><?= $escaper->escapeHtml(__('Check draft fit on real pages')) ?></summary>
+                        <p><?= $escaper->escapeHtml(__('Use one visible SKU above. Check guest copy at 390 and 1440 px on eligible pages. Keep this tab open. The report expires after 90 seconds.')) ?></p>
+                        <div class="kk-fields">
+                            <label><?= $escaper->escapeHtml(__('Category ID (optional)')) ?>
+                                <input type="number" class="admin__control-text" min="1" data-fit-category>
+                                <small><?= $escaper->escapeHtml(__('Defaults to an assigned category.')) ?></small>
+                            </label>
+                            <label><?= $escaper->escapeHtml(__('Carousel host product ID (optional)')) ?>
+                                <input type="number" class="admin__control-text" min="1" data-fit-related>
+                                <small><?= $escaper->escapeHtml(__('For related and upsell cards on another product page.')) ?></small>
+                            </label>
+                        </div>
+                        <button type="button" class="action-secondary" data-kk-fit><?= $escaper->escapeHtml(__('Check draft fit')) ?></button>
+                    </details>
+                    <p class="kk-muted" role="status" data-kk-theme-status></p>
+                    <p class="kk-muted" role="status" data-kk-review-status></p>
+                    <section data-kk-context-history hidden aria-labelledby="kk-context-history-heading">
+                        <h4 id="kk-context-history-heading"><?= $escaper->escapeHtml(__('Reviewed contexts')) ?></h4>
+                        <p class="kk-muted"><?= $escaper->escapeHtml(__('Keeps the four most recent contexts. Full reviews with visible results are checked together. SKU and variant samples are for diagnosis only.')) ?></p>
+                        <div class="kk-table-wrap" tabindex="0" role="region" aria-labelledby="kk-context-history-heading">
+                            <table class="data-grid">
+                                <thead><tr>
+                                    <?php foreach ([__('Context'), __('Shown'), __('Suppressed'), __('Replaced'), __('Actions')] as $heading): ?>
+                                        <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                                    <?php endforeach; ?>
+                                </tr></thead>
+                                <tbody data-kk-context-rows></tbody>
+                            </table>
+                        </div>
+                    </section>
+                    <div data-kk-report hidden>
+                        <dl class="kk-metrics" data-kk-metrics></dl>
+                        <div class="kk-preview-switch" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Compare calculated labels')) ?>">
+                            <button type="button" class="action-secondary" data-kk-preview="before" aria-pressed="false"><?= $escaper->escapeHtml(__('Live')) ?></button>
+                            <button type="button" class="action-secondary" data-kk-preview="after" aria-pressed="true"><?= $escaper->escapeHtml(__('Draft')) ?></button>
+                        </div>
+                        <small><?= $escaper->escapeHtml(__('Illustrative preview')) ?></small>
+                        <div class="kk-preview-card kk-preview-card--240" data-kk-card></div>
+                        <div class="kk-actions">
+                            <button class="action-secondary" type="button" data-kk-conflicts><?= $escaper->escapeHtml(__('Show suppressed decisions')) ?></button>
+                            <button class="action-tertiary" type="button" data-kk-clear-focus><?= $escaper->escapeHtml(__('Clear filters')) ?></button>
+                        </div>
+                        <div class="kk-actions kk-report-filters">
+                            <label><?= $escaper->escapeHtml(__('Reason')) ?>
+                                <select class="admin__control-select" data-kk-reason></select>
+                            </label>
+                            <label><?= $escaper->escapeHtml(__('Change')) ?>
+                                <select class="admin__control-select" data-kk-change></select>
+                            </label>
+                        </div>
+                        <p class="kk-muted" data-kk-focus-status></p>
+                        <div class="kk-table-wrap" tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Review results')) ?>">
+                            <table class="data-grid">
+                                <thead><tr>
+                                    <?php foreach ([__('Product'), __('Calculation'), __('Decision')] as $heading): ?>
+                                        <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                                    <?php endforeach ?>
+                                </tr></thead>
+                                <tbody data-kk-rows></tbody>
+                            </table>
+                        </div>
+                        <div class="kk-actions kk-paging">
+                            <button class="action-secondary" type="button" data-kk-prev><?= $escaper->escapeHtml(__('Previous results')) ?></button>
+                            <button class="action-secondary" type="button" data-kk-next><?= $escaper->escapeHtml(__('Next results')) ?></button>
+                            <button class="action-tertiary" type="button" data-kk-review-export><?= $escaper->escapeHtml(__('Download these rows')) ?></button>
+                        </div>
+                    </div>
+                </section>
+            <?php endif ?>
+
+            <?php if ($id): ?>
+                <section class="kk-panel" aria-labelledby="kk-publication">
+                    <h3 id="kk-publication"><?= $escaper->escapeHtml(__('Publication')) ?></h3>
+                    <?php if ($live): ?>
+                        <p><?= $escaper->escapeHtml(__('Published revision %1. %2', $record['live_revision'],
+                            $block->changed($record) ? __('The saved draft has unpublished changes.') : __('The saved draft matches the published revision.'))) ?></p>
+                    <?php else: ?>
+                        <p><?= $escaper->escapeHtml(__('There is no published revision.')) ?></p>
+                    <?php endif ?>
+                    <?php if ($live && ($event = $block->nextEvent($record))): ?>
+                        <p><?= $escaper->escapeHtml(__('%1 %2 in %3 (%4 UTC).', $event[0],
+                            $block->date($event[1], $live['timezone']), $live['timezone'], $block->date($event[1], 'UTC', 'Y-m-d H:i'))) ?></p>
+                    <?php endif ?>
+                    <?php if ($block->approval()): ?>
+                        <p><?= $escaper->escapeHtml($record['approved'] ? __('The saved draft is approved.') : __('This draft needs second-person approval.')) ?></p>
+                    <?php endif ?>
+                    <?php if ($block->can('publish') || $block->can('approve')): ?>
+                        <p id="kk-publish-help"><?= $escaper->escapeHtml(__('Save the draft and review campaign-wide changes in a targeted context to unlock publication actions.')) ?></p>
+                        <p data-kk-checks role="status" class="kk-muted"></p>
+                        <form class="kk-actions" action="<?= $escaper->escapeUrl($block->url('transition')) ?>" method="post"
+                              data-kk-transition data-kk-publication-actions>
+                            <?= /* @noEscape */ $block->getChildHtml('formkey') ?>
+                            <input type="hidden" name="id" value="<?= $id ?>">
+                            <input type="hidden" name="version" value="<?= $currentVersion ?>">
+                            <?php $navigation(); ?>
+                            <?php if ($block->can('approve') && $block->approval() && !$record['approved']): ?>
+                                <button type="submit" class="action-secondary" name="operation" value="approve" data-kk-needs-review disabled
+                                        aria-describedby="kk-publish-help"><?= $escaper->escapeHtml(__('Approve draft')) ?></button>
+                            <?php endif ?>
+                            <?php if ($block->can('publish') && (!$block->approval() || $record['approved'])): ?>
+                                <button type="submit" class="action-primary" name="operation" value="publish" data-kk-needs-review disabled
+                                        aria-describedby="kk-publish-help"><?= $escaper->escapeHtml(__('Publish reviewed draft')) ?></button>
+                            <?php endif ?>
+                            <?php if ($block->can('publish') && $record['status'] === 'active'): ?>
+                                <button type="submit" class="action-secondary" name="operation" value="pause"
+                                        data-kk-confirm="<?= $escaper->escapeHtmlAttr(__('Pause the published campaign?')) ?>">
+                                    <?= $escaper->escapeHtml(__('Pause live campaign')) ?>
+                                </button>
+                            <?php endif ?>
+                        </form>
+                        <div class="kk-finalization" role="region" aria-labelledby="kk-finalization-title" data-kk-finalization
+                             data-url="<?= $escaper->escapeUrl($block->url('finalization')) ?>" hidden>
+                            <h4 id="kk-finalization-title" data-kk-finalization-title><?= $escaper->escapeHtml(__('Final campaign check')) ?></h4>
+                            <p role="status" tabindex="-1" data-kk-finalization-status></p>
+                            <div data-kk-finalization-progress hidden>
+                                <label for="kk-finalization-products" class="kk-muted" data-kk-finalization-count></label>
+                                <progress id="kk-finalization-products" max="100"></progress>
+                            </div>
+                            <div class="kk-actions">
+                                <button type="button" class="action-secondary" data-kk-finalization-cancel hidden>
+                                    <?= $escaper->escapeHtml(__('Cancel final check')) ?>
+                                </button>
+                                <button type="button" class="action-secondary" data-kk-finalization-check hidden>
+                                    <?= $escaper->escapeHtml(__('Check status')) ?>
+                                </button>
+                                <button type="button" class="action-secondary" data-kk-finalization-refresh hidden>
+                                    <?= $escaper->escapeHtml(__('Refresh campaign')) ?>
+                                </button>
+                            </div>
+                        </div>
+                    <?php endif ?>
+                </section>
+            <?php endif ?>
+        </aside>
+    </div>
+
+    <?php if ($id): ?>
+        <section class="kk-panel" aria-labelledby="kk-history">
+            <h3 id="kk-history"><?= $escaper->escapeHtml(__('Revision history')) ?></h3>
+            <p><?= $escaper->escapeHtml(__('Restore copies a historical revision to the draft for a fresh review.')) ?></p>
+            <div class="kk-table-wrap" tabindex="0" role="region" aria-label="<?= $escaper->escapeHtmlAttr(__('Revision history')) ?>">
+                <table class="data-grid">
+                    <thead><tr>
+                        <?php foreach ([__('Revision'), __('Action'), __('Actor'), __('Recorded time'), __('Snapshot and restore')] as $heading): ?>
+                            <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                        <?php endforeach ?>
+                    </tr></thead>
+                    <tbody>
+                        <?php foreach ($block->history($id) as $revision): ?>
+                            <tr>
+                                <th scope="row">#<?= (int) $revision['revision'] ?></th>
+                                <td><?= $escaper->escapeHtml(__(ucfirst($revision['action']))) ?></td>
+                                <td><?= $escaper->escapeHtml($revision['author']) ?></td>
+                                <td><?= $escaper->escapeHtml(__('%1 UTC', $revision['created_at'])) ?></td>
+                                <td>
+                                    <details>
+                                        <summary><?= $escaper->escapeHtml(__('View revision')) ?></summary>
+                                        <pre class="kk-code"><?= $escaper->escapeHtml((string) json_encode(
+                                            $revision['data'], JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE
+                                        )) ?></pre>
+                                        <?php if ($block->can('restore')): ?>
+                                            <form action="<?= $escaper->escapeUrl($block->url('transition')) ?>" method="post" data-kk-transition>
+                                                <?= /* @noEscape */ $block->getChildHtml('formkey') ?>
+                                                <input type="hidden" name="id" value="<?= $id ?>">
+                                                <input type="hidden" name="version" value="<?= $currentVersion ?>">
+                                                <input type="hidden" name="revision" value="<?= (int) $revision['revision'] ?>">
+                                                <?php $navigation(); ?>
+                                                <button type="submit" class="action-secondary" name="operation" value="restore"
+                                                        data-kk-confirm="<?= $escaper->escapeHtmlAttr(__('Replace the current saved draft with this revision?')) ?>">
+                                                    <?= $escaper->escapeHtml(__('Restore to draft')) ?>
+                                                </button>
+                                            </form>
+                                        <?php endif ?>
+                                    </details>
+                                </td>
+                            </tr>
+                        <?php endforeach ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    <?php endif ?>
+</div>

@@ -1,0 +1,164 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_label_campaign" resource="default" engine="innodb" comment="Product Label Draft and Publication">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="varchar" name="external_key" length="100" nullable="false"/>
+        <column xsi:type="int" name="version" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false"/>
+        <column xsi:type="mediumtext" name="draft" nullable="false"/>
+        <column xsi:type="mediumtext" name="live" nullable="true"/>
+        <column xsi:type="int" name="live_revision" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="varchar" name="author" length="128" nullable="false"/>
+        <column xsi:type="varchar" name="approved_by" length="128" nullable="true"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_LABEL_EXTERNAL_KEY"><column name="external_key"/></constraint>
+    </table>
+    <table name="kramkit_label_revision" resource="default" engine="innodb" comment="Product Label History">
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="action" length="24" nullable="false"/>
+        <column xsi:type="varchar" name="author" length="128" nullable="false"/>
+        <column xsi:type="mediumtext" name="data" nullable="false"/>
+        <column xsi:type="datetime" name="created_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="campaign_id"/><column name="revision"/></constraint>
+    </table>
+    <table name="kramkit_label_publication" resource="default" engine="innodb" comment="Published Label Store Snapshot">
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="mediumtext" name="payload" nullable="false"/>
+        <column xsi:type="smallint" name="indexed" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="datetime" name="next_at" nullable="true"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="campaign_id"/></constraint>
+        <index referenceId="KRAMKIT_LABEL_PUBLICATION_TRANSITION"><column name="next_at"/></index>
+        <index referenceId="KRAMKIT_LABEL_PUBLICATION_CAMPAIGN"><column name="campaign_id"/></index>
+    </table>
+    <table name="kramkit_label_candidate" resource="default" engine="innodb" comment="Stable Product and Category Targets">
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false"/>
+        <column xsi:type="int" name="category_id" unsigned="true" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="store_id"/><column name="sku"/><column name="category_id"/><column name="campaign_id"/>
+        </constraint>
+        <index referenceId="KRAMKIT_LABEL_CANDIDATE_CAMPAIGN"><column name="campaign_id"/></index>
+    </table>
+    <table name="kramkit_label_review" resource="default" engine="innodb" comment="Short Lived Campaign Reviews">
+        <column xsi:type="varchar" name="token" length="64" nullable="false"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="version" unsigned="true" nullable="false"/>
+        <column xsi:type="text" name="context" nullable="false"/>
+        <column xsi:type="varchar" name="digest" length="64" nullable="false"/>
+        <column xsi:type="int" name="products" unsigned="true" nullable="true"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="token"/></constraint>
+        <index referenceId="KRAMKIT_LABEL_REVIEW_EXPIRES"><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_label_stock" resource="default" engine="innodb" comment="Product Label Availability Transitions">
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false"/>
+        <column xsi:type="smallint" name="available" unsigned="true" nullable="false"/>
+        <column xsi:type="datetime" name="restocked_at" nullable="true"/>
+        <column xsi:type="datetime" name="checked_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="product_id"/></constraint>
+    </table>
+    <table name="kramkit_label_signal_state" resource="default" engine="innodb" comment="Product Label Signal Watermarks">
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false"/>
+        <column xsi:type="datetime" name="captured_at" nullable="false"/>
+        <column xsi:type="smallint" name="sales_ready" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="smallint" name="ratings_ready" unsigned="true" nullable="false" default="0"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/></constraint>
+    </table>
+    <table name="kramkit_label_signal" resource="default" engine="innodb" comment="Product Label Signal Aggregate">
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false"/>
+        <column xsi:type="mediumtext" name="payload" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="product_id"/></constraint>
+    </table>
+    <table name="kramkit_label_review_job" resource="default" engine="innodb" comment="Temporary Product Label Review Jobs">
+        <column xsi:type="varchar" name="job_id" length="32" nullable="false"/>
+        <column xsi:type="varchar" name="actor" length="128" nullable="false"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="campaign_version" unsigned="true" nullable="false"/>
+        <column xsi:type="mediumtext" name="draft" nullable="true"/>
+        <column xsi:type="text" name="context" nullable="false"/>
+        <column xsi:type="text" name="stores" nullable="false"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="scanned" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="workload" unsigned="true" nullable="false"/>
+        <column xsi:type="datetime" name="created_at" nullable="false"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false"/>
+        <column xsi:type="text" name="summary" nullable="true"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="job_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_LABEL_REVIEW_JOB_ACTOR"><column name="actor"/></constraint>
+        <index referenceId="KRAMKIT_LABEL_REVIEW_JOB_STATUS"><column name="status"/><column name="created_at"/></index>
+        <index referenceId="KRAMKIT_LABEL_REVIEW_JOB_EXPIRY"><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_label_review_row" resource="default" engine="innodb" comment="Temporary Product Label Review Results">
+        <column xsi:type="varchar" name="job_id" length="32" nullable="false"/>
+        <column xsi:type="int" name="sequence" unsigned="true" nullable="false"/>
+        <column xsi:type="mediumtext" name="payload" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="job_id"/><column name="sequence"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_LABEL_REVIEW_ROW_JOB" table="kramkit_label_review_row"
+                    column="job_id" referenceTable="kramkit_label_review_job" referenceColumn="job_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_label_finalization" resource="default" engine="innodb" comment="Reviewed Campaign Actions">
+        <column xsi:type="bigint" name="sequence" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="varchar" name="job_id" length="32" nullable="false"/>
+        <column xsi:type="varchar" name="request_key" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="actor" length="128" nullable="false"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="campaign_version" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="result_version" unsigned="true" nullable="true"/>
+        <column xsi:type="varchar" name="operation" length="12" nullable="false"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false"/>
+        <column xsi:type="text" name="stores" nullable="false"/>
+        <column xsi:type="text" name="tickets" nullable="true"/>
+        <column xsi:type="smallint" name="contexts" unsigned="true" nullable="false"/>
+        <column xsi:type="smallint" name="checked" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="int" name="workload" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="scanned" unsigned="true" nullable="false" default="0"/>
+        <column xsi:type="datetime" name="created_at" nullable="false"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="sequence"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_LABEL_FINAL_JOB"><column name="job_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_LABEL_FINAL_REQUEST"><column name="request_key"/></constraint>
+        <index referenceId="KRAMKIT_LABEL_FINAL_CAMPAIGN"><column name="campaign_id"/><column name="actor"/><column name="created_at"/></index>
+        <index referenceId="KRAMKIT_LABEL_FINAL_PENDING"><column name="status"/><column name="created_at"/></index>
+        <index referenceId="KRAMKIT_LABEL_FINAL_EXPIRY"><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_label_order_email" resource="sales" engine="innodb" comment="Frozen Product Label Order Email Notes">
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Sales Order ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Purchase Store ID"/>
+        <column xsi:type="text" name="notes" nullable="false" comment="Frozen Order Email Notes"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="order_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_LABEL_ORDER_EMAIL_ORDER_SALES_ORDER_ENTITY" table="kramkit_label_order_email" column="order_id" referenceTable="sales_order" referenceColumn="entity_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_label_page_refresh" resource="default" engine="innodb" comment="Second Store Page Invalidation">
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false"/>
+        <column xsi:type="datetime" name="refresh_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/></constraint>
+    </table>
+    <table name="kramkit_label_swatch" resource="default" engine="innodb" comment="Versioned Product Label Brand Colors">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false"/>
+        <column xsi:type="smallint" name="slot" unsigned="true" nullable="false"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false"/>
+        <column xsi:type="varchar" name="name" length="40" nullable="false"/>
+        <column xsi:type="varchar" name="color" length="7" nullable="false"/>
+        <column xsi:type="varchar" name="foreground" length="7" nullable="false"/>
+        <column xsi:type="varchar" name="author" length="128" nullable="false"/>
+        <column xsi:type="datetime" name="created_at" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="store_id"/><column name="slot"/><column name="revision"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_LABEL_SWATCH_STORE_ID_STORE_STORE_ID"
+                    table="kramkit_label_swatch" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+</schema>

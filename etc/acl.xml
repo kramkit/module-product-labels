@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::marketing">
+                    <resource id="KramKit_ProductLabels::labels" title="Product Labels" translate="title" sortOrder="35">
+                        <resource id="KramKit_ProductLabels::view" title="View campaigns and history" translate="title"/>
+                        <resource id="KramKit_ProductLabels::edit" title="Edit drafts" translate="title"/>
+                        <resource id="KramKit_ProductLabels::publish" title="Publish and pause campaigns" translate="title"/>
+                        <resource id="KramKit_ProductLabels::approve" title="Approve changes" translate="title"/>
+                        <resource id="KramKit_ProductLabels::restore" title="Restore revisions" translate="title"/>
+                        <resource id="KramKit_ProductLabels::import" title="Transfer campaigns" translate="title"/>
+                        <resource id="KramKit_ProductLabels::assets" title="Upload images" translate="title"/>
+                        <resource id="KramKit_ProductLabels::diagnose" title="Review coverage and diagnose decisions" translate="title"/>
+                        <resource id="KramKit_ProductLabels::config" title="Configure product labels" translate="title"/>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

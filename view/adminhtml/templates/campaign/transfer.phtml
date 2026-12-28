@@ -1,0 +1,67 @@
+<?php
+/** @var \KramKit\ProductLabels\Block\Adminhtml\Campaign $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$stage = $block->staged();
+$applied = $block->appliedImport();
+?>
+<div class="kk-labels">
+    <div class="kk-toolbar">
+        <div>
+            <a href="<?= $escaper->escapeUrl($block->url('index')) ?>"><?= $escaper->escapeHtml(__('Back to campaigns')) ?></a>
+            <h2><?= $escaper->escapeHtml(__('Import and export')) ?></h2>
+        </div>
+        <a class="action-secondary" href="<?= $escaper->escapeUrl($block->url('export')) ?>"><?= $escaper->escapeHtml(__('Export all campaigns as JSON')) ?></a>
+    </div>
+    <section class="kk-panel" aria-labelledby="kk-transfer-upload">
+        <h3 id="kk-transfer-upload"><?= $escaper->escapeHtml(__('Validate an import')) ?></h3>
+        <p><?= $escaper->escapeHtml(__('Upload a Product Labels JSON export or a CSV assignment file up to 2 MB. Validation shows the proposed drafts before you apply the file.')) ?></p>
+        <p><?= $escaper->escapeHtml(__('CSV columns: external_key, sku, operation. Use assign, exclude or remove as the operation. Find the campaign key on its edit page.')) ?></p>
+        <form action="<?= $escaper->escapeUrl($block->url('import')) ?>" method="post" enctype="multipart/form-data">
+            <?= /* @noEscape */ $block->getChildHtml('formkey') ?>
+            <input type="hidden" name="operation" value="validate">
+            <div class="kk-fields">
+                <label><?= $escaper->escapeHtml(__('Import file')) ?>
+                    <input name="upload" type="file" accept=".json,.csv,application/json,text/csv" required>
+                </label>
+            </div>
+            <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Validate file')) ?></button>
+        </form>
+    </section>
+
+    <?php if ($applied): ?>
+        <section class="kk-panel" aria-labelledby="kk-applied">
+            <h3 id="kk-applied"><?= $escaper->escapeHtml(__('Last applied import')) ?></h3>
+            <p><?= $escaper->escapeHtml(__('%1 existing drafts updated and %2 unpublished drafts created.', $applied['updated'], $applied['created'])) ?></p>
+            <?php if ($block->can('restore')): ?>
+                <p><?= $escaper->escapeHtml(__('Undo restores previous drafts and withdraws new campaigns. It stops if any campaign has changed.')) ?></p>
+                <form action="<?= $escaper->escapeUrl($block->url('import')) ?>" method="post">
+                    <?= /* @noEscape */ $block->getChildHtml('formkey') ?>
+                    <input type="hidden" name="operation" value="undo">
+                    <input type="hidden" name="undo_token" value="<?= $escaper->escapeHtmlAttr($applied['token']) ?>">
+                    <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Undo last import')) ?></button>
+                </form>
+            <?php endif ?>
+        </section>
+    <?php endif ?>
+
+    <?php if ($stage): ?>
+        <section class="kk-panel" aria-labelledby="kk-staged">
+            <h3 id="kk-staged"><?= $escaper->escapeHtml(__('Staged campaigns')) ?></h3>
+            <p><?= $escaper->escapeHtml(__('%1 drafts will be imported. Changes can be reviewed and published from each campaign.', (int) $stage['result']['count'])) ?></p>
+            <?php if ($stage['result']['unchanged']): ?>
+            <p><?= $escaper->escapeHtml(__('%1 campaigns already match the import.', (int) $stage['result']['unchanged'])) ?></p>
+        <?php endif ?>
+        <ul>
+                <?php foreach ($stage['result']['names'] as $name): ?>
+                    <li><?= $escaper->escapeHtml($name) ?></li>
+                <?php endforeach ?>
+            </ul>
+            <form class="kk-actions" action="<?= $escaper->escapeUrl($block->url('import')) ?>" method="post">
+                <?= /* @noEscape */ $block->getChildHtml('formkey') ?>
+                <input type="hidden" name="staging_token" value="<?= $escaper->escapeHtmlAttr($stage['token']) ?>">
+                <button type="submit" class="action-primary" name="operation" value="apply"><?= $escaper->escapeHtml(__('Import these drafts')) ?></button>
+                <button type="submit" class="action-secondary" name="operation" value="discard"><?= $escaper->escapeHtml(__('Discard staged import')) ?></button>
+            </form>
+        </section>
+    <?php endif ?>
+</div>

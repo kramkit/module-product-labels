@@ -1,0 +1,15 @@
+<?php
+/** @var \KramKit\ProductLabels\Block\Order\FrozenNotes $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$notes = $block->getNotes();
+?>
+<?php if ($notes): ?>
+    <h3><?= $escaper->escapeHtml(__('Product information')) ?></h3>
+    <ul>
+        <?php foreach ($notes as $note): ?>
+            <li dir="auto"><strong><?= $escaper->escapeHtml($note['product']) ?></strong><br>
+                <?= $escaper->escapeHtml($note['text']) ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>

@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="KramKit\ProductLabels\Api\ManagementInterface" type="KramKit\ProductLabels\Model\Management"/>
+    <type name="Magento\Catalog\Model\ResourceModel\Product\Action">
+        <plugin name="kramkit_product_labels_bulk_attributes" type="KramKit\ProductLabels\Plugin\BulkAttributes"/>
+    </type>
+    <type name="Magento\CacheInvalidate\Model\PurgeCache">
+        <plugin name="kramkit_product_labels_varnish_purge_result" type="KramKit\ProductLabels\Model\Storage\VarnishPurgeStatus"/>
+    </type>
+    <type name="Magento\CacheInvalidate\Model\SocketFactory">
+        <plugin name="kramkit_product_labels_varnish_purge_socket" type="KramKit\ProductLabels\Model\Storage\VarnishPurgeStatus" sortOrder="1000"/>
+    </type>
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_product_labels" xsi:type="object">KramKit\ProductLabels\Console\Command\Labels</item>
+                <item name="kramkit_product_labels_migrate" xsi:type="object">KramKit\ProductLabels\Console\Command\Migrate</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Sales\Block\Order\Email\Items">
+        <plugin name="kramkit_product_labels_email_notes" type="KramKit\ProductLabels\Model\Order\AppendEmailNotes"/>
+    </type>
+</config>

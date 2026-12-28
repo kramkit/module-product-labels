@@ -1,0 +1,132 @@
+<?php
+/** @var \KramKit\ProductLabels\Block\Adminhtml\Readiness $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$options = $block->storeOptions();
+$request = $block->getRequest();
+$requestedStore = $request->getParam('store', '');
+$storeId = $requestedStore === '' ? array_key_first($options) : filter_var($requestedStore, FILTER_VALIDATE_INT);
+$requestedSku = $request->getParam('sku', '');
+$sku = is_string($requestedSku) && mb_strlen($requestedSku) <= 64 ? trim($requestedSku) : '';
+$report = null;
+$error = !$options ? __('No store views are available for this role.') : '';
+if ($options && !isset($options[$storeId])) {
+    $error = __('Choose an available store view.');
+} elseif ($storeId) {
+    try {
+        $report = $block->inspect((int) $storeId, $sku);
+    } catch (\Magento\Framework\Exception\LocalizedException $exception) {
+        $error = $exception->getMessage();
+    }
+}
+?>
+<div class="kk-labels" data-mage-init='{"KramKit_ProductLabels/js/readiness":{}}'>
+    <div class="kk-toolbar">
+        <div>
+            <?php if ($block->can('KramKit_ProductLabels::view')): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('productlabels/campaign/index', [
+                    '_query' => isset($options[$storeId]) ? ['store' => $storeId] : [],
+                ])) ?>"><?= $escaper->escapeHtml(__('Back to campaigns')) ?></a>
+            <?php endif; ?>
+            <p><?= $escaper->escapeHtml(__('Check the store setup and look for the label renderer and placement anchors in its public storefront pages.')) ?></p>
+        </div>
+        <?php if ($report && $block->can('KramKit_ProductLabels::config') && $block->can('Magento_Config::config')): ?>
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_config/edit', [
+                'section' => 'kramkit_productlabels', 'store' => $report['code'],
+            ])) ?>"><?= $escaper->escapeHtml(__('Product Labels configuration')) ?></a>
+        <?php endif; ?>
+    </div>
+    <?php if ($options): ?>
+        <form class="kk-panel" method="get" action="<?= $escaper->escapeUrl($block->getUrl('productlabels/campaign/readiness')) ?>">
+            <div class="kk-fields">
+                <label><?= $escaper->escapeHtml(__('Store view')) ?>
+                    <select class="admin__control-select" name="store" required>
+                        <?php foreach ($options as $id => $name): ?>
+                            <option value="<?= (int) $id ?>"<?= $storeId === $id ? ' selected' : '' ?>><?= $escaper->escapeHtml($name) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label><?= $escaper->escapeHtml(__('Sample product SKU')) ?>
+                    <input type="search" name="sku" maxlength="64" class="admin__control-text" value="<?= $escaper->escapeHtmlAttr($sku) ?>">
+                    <small><?= $escaper->escapeHtml(__('Choose an enabled product visible in search to check both the product page and search results.')) ?></small>
+                </label>
+            </div>
+            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Load storefront checks')) ?></button>
+        </form>
+    <?php endif; ?>
+    <?php if ($error): ?>
+        <div class="message message-error" role="alert"><?= $escaper->escapeHtml($error) ?></div>
+    <?php endif; ?>
+    <?php if ($report): ?>
+        <section class="kk-panel" aria-labelledby="kk-readiness-config">
+            <h2 id="kk-readiness-config"><?= $escaper->escapeHtml(__('Store configuration')) ?></h2>
+            <dl class="kk-readiness-settings">
+                <div><dt><?= $escaper->escapeHtml(__('Storefront labels')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($report['enabled'] ? __('Enabled') : __('Disabled')) ?></dd></div>
+                <div><dt><?= $escaper->escapeHtml($report['scheduled'] ? __('Scheduled theme in effect') : __('Assigned theme')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($report['theme'] ?: __('Unresolved')) ?></dd></div>
+                <div><dt><?= $escaper->escapeHtml(__('Checkout')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($report['checkout']['label']) ?></dd></div>
+            </dl>
+            <?php if ($report['issues']): ?>
+                <ul>
+                    <?php foreach ($report['issues'] as $issue): ?>
+                        <li><?= $escaper->escapeHtml($issue) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <p><?= $escaper->escapeHtml($report['checkout']['advice']) ?></p>
+        </section>
+
+        <section class="kk-panel" aria-labelledby="kk-readiness-live" data-kk-checks data-product="<?= (int) $report['product_id'] ?>"
+                 data-store="<?= $escaper->escapeHtmlAttr($report['code']) ?>" data-enabled="<?= (int) $report['enabled'] ?>">
+            <h2 id="kk-readiness-live"><?= $escaper->escapeHtml(__('Storefront placement checks')) ?></h2>
+            <?php if ($report['sample_error']): ?>
+                <div class="message message-warning" role="status"><?= $escaper->escapeHtml($report['sample_error']) ?></div>
+            <?php endif; ?>
+            <p><?= $escaper->escapeHtml(__('Live checks load public pages as a guest. Where the storefront origin cannot be read from Admin, open the sample and verify in a private storefront session.')) ?></p>
+            <div class="kk-actions">
+                <?php if ($report['active']): ?>
+                    <button type="button" class="action-primary" data-kk-run-checks hidden><?= $escaper->escapeHtml(__('Run live checks')) ?></button>
+                <?php endif; ?>
+                <span role="status" class="kk-muted" data-kk-checks-status></span>
+            </div>
+            <div class="kk-table-wrap" tabindex="0" role="region" aria-labelledby="kk-readiness-live">
+                <table class="data-grid">
+                    <thead><tr>
+                        <?php foreach ([__('Surface'), __('Integration and sample'), __('Live evidence')] as $heading): ?>
+                            <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                        <?php foreach ($report['surfaces'] as $name => [$label, $url, $probe, $hint]): ?>
+                            <tr data-kk-surface="<?= $escaper->escapeHtmlAttr($name) ?>">
+                                <th scope="row"><?= $escaper->escapeHtml($label) ?></th>
+                                <td>
+                                    <small><?= $escaper->escapeHtml($hint) ?></small>
+                                    <?php if ($url): ?>
+                                        <a href="<?= $escaper->escapeUrl($url) ?>" target="_blank" rel="noopener noreferrer"
+                                            <?= $probe ? 'data-kk-check-page' : '' ?>><?= $escaper->escapeHtml(__('Open sample (new tab)')) ?></a>
+                                    <?php endif; ?>
+                                </td>
+                                <td data-kk-evidence><?= $escaper->escapeHtml(match (true) {
+                                    $probe => __('Awaiting live check'),
+                                    !$url => __('Add a sample SKU'),
+                                    default => __('Manual storefront check'),
+                                }) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <details class="kk-details">
+                <summary><?= $escaper->escapeHtml(__('Placement fallbacks and missing labels')) ?></summary>
+                <ul>
+                    <li><?= $escaper->escapeHtml(__('Product page: a missing name or gallery target falls back near the price, at the product information edge or at the layout marker.')) ?></li>
+                    <li><?= $escaper->escapeHtml(__('Product card: a missing preferred anchor falls back to the name, image edge or marker. Long labels and interactive details can move from image corners to the card content.')) ?></li>
+                    <li><?= $escaper->escapeHtml(__('Without a compatible marker, labels stay hidden. Restore the native block or provide a theme adapter, then refresh affected storefront caches.')) ?></li>
+                    <li><?= $escaper->escapeHtml(__('A present marker confirms an available placement. Use campaign review and a real-theme guest preview to verify the message, audience and visual position.')) ?></li>
+                </ul>
+            </details>
+        </section>
+    <?php endif; ?>
+</div>

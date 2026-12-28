@@ -1,0 +1,39 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$messages = [
+    'product' => __('Product page'), 'category' => __('Category'), 'search' => __('Search'), 'list' => __('Category and search'),
+    'related' => __('Related products'), 'upsell' => __('Upsells'), 'widget' => __('Home page widget'),
+    'expired' => __('This check is unavailable or expired. Start another check in Admin.'),
+    'checking' => __('Checking…'), 'ineligible' => __('The draft did not win on this placement.'),
+    'noCategory' => __('No active category found. Provide a category ID.'),
+    'missing' => __('The sample was not found on this page. Check placement, sorting and filters.'),
+    'unavailable' => __('Could not verify the preview. Check the store domain, frame policy and theme assets.'),
+    'clipped' => __('A label is hidden or clipped.'), 'wide' => __('The page scrolls horizontally.'),
+    'price' => __('A label overlaps the price.'), 'button' => __('A label obstructs a purchase control.'),
+    'image' => __('A label blocks an image link.'), 'anchor' => __('Could not identify a native price. Check manually.'),
+    'crowded' => __('Two labels overlap.'), 'pass' => __('No overlap detected'), 'review' => __('Review'),
+    'incomplete' => __('Unchecked'), 'finish' => __('%1 of %2 checks passed. Review any remaining rows.'),
+    'open' => __('View sample'), 'close' => __('Hide sample'), 'draft' => __('Draft'),
+];
+?>
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= $escaper->escapeHtml(__('Product Labels · Storefront check')) ?></title>
+    <link rel="stylesheet" href="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_ProductLabels::css/fit.css')) ?>">
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_ProductLabels::js/fit.js')) ?>"></script>
+</head>
+<body>
+<main data-fit-endpoint="<?= $escaper->escapeUrl($block->getUrl('productlabels/label/batch', ['_nosid'=>true])) ?>"
+      data-copy="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
+    <h1><?= $escaper->escapeHtml(__('Storefront check')) ?></h1>
+    <h2 data-title></h2>
+    <p><?= $escaper->escapeHtml(__('Guest draft on the current theme. The samples use real page layouts and your current browser session. Check the price and image by eye before publishing.')) ?></p>
+    <p data-summary role="status"><?= $escaper->escapeHtml(__('Opening the one-time preview…')) ?></p>
+    <div data-results></div>
+</main>
+</body>
+</html>

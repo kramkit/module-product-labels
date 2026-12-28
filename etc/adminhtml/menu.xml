@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_ProductLabels::campaigns" title="Product Labels" translate="title"
+             module="KramKit_ProductLabels" sortOrder="52" parent="Magento_Backend::marketing"
+             action="productlabels/campaign/index" resource="KramKit_ProductLabels::view"/>
+        <add id="KramKit_ProductLabels::readiness" title="Product Labels Theme Readiness" translate="title"
+             module="KramKit_ProductLabels" sortOrder="53" parent="Magento_Backend::marketing"
+             action="productlabels/campaign/readiness" resource="KramKit_ProductLabels::diagnose"/>
+    </menu>
+</config>

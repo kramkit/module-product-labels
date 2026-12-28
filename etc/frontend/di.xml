@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Catalog\Block\Product\ImageFactory">
+        <plugin name="kramkit_product_labels_identify_catalog_image" type="KramKit\ProductLabels\Plugin\ProductImage"/>
+    </type>
+    <type name="Magento\Catalog\Block\Product\Image">
+        <plugin name="kramkit_product_labels_mark_catalog_image" type="KramKit\ProductLabels\Plugin\ProductImageMarker"/>
+    </type>
+    <type name="Magento\Checkout\Block\Cart\Item\Renderer">
+        <plugin name="kramkit_product_labels_mark_cart_item" type="KramKit\ProductLabels\Plugin\CartImage"/>
+    </type>
+    <type name="Magento\Wishlist\Block\Customer\Wishlist\Item\Column\Image">
+        <plugin name="kramkit_product_labels_mark_wishlist_selection" type="KramKit\ProductLabels\Plugin\WishlistImage"/>
+    </type>
+    <type name="KramKit\ProductLabels\Model\Storefront\QuoteItems">
+        <arguments>
+            <argument name="checkoutSession" xsi:type="object">Magento\Checkout\Model\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Pricing\Render">
+        <plugin name="kramkit_product_labels_price" type="KramKit\ProductLabels\Plugin\PriceMarker"/>
+    </type>
+    <type name="Magento\Framework\View\Layout">
+        <plugin name="kramkit_product_labels_public_page" type="KramKit\ProductLabels\Plugin\PublicPage" sortOrder="-50"/>
+    </type>
+    <type name="Magento\Catalog\Block\Product\Price">
+        <plugin name="kramkit_product_labels_detail_price" type="KramKit\ProductLabels\Plugin\PriceMarker"/>
+    </type>
+    <type name="Magento\Catalog\Block\Product\View">
+        <plugin name="kramkit_product_labels_slider" type="KramKit\ProductLabels\Plugin\SurfaceMarker"/>
+    </type>
+    <type name="Magento\CatalogWidget\Block\Product\ProductsList">
+        <plugin name="kramkit_product_labels_widget" type="KramKit\ProductLabels\Plugin\SurfaceMarker"/>
+    </type>
+</config>

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_ProductLabels::css/campaigns.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\ProductLabels\Block\Adminhtml\Campaign"
+                   name="kramkit.productlabels.transfer" template="KramKit_ProductLabels::campaign/transfer.phtml">
+                <block class="Magento\Backend\Block\Admin\Formkey"
+                       name="kramkit.productlabels.token" as="formkey"
+                       template="Magento_Backend::admin/formkey.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

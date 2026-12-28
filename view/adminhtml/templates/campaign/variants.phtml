@@ -1,0 +1,42 @@
+<?php
+/** @var \KramKit\ProductLabels\Block\Adminhtml\Campaign $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$config = json_encode(['KramKit_ProductLabels/js/variants' => ['url' => $block->url('variants')]],
+    JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+?>
+<section class="kk-variants" data-mage-init="<?= $escaper->escapeHtmlAttr($config) ?>" aria-labelledby="kk-variants-title">
+    <h3 id="kk-variants-title"><?= $escaper->escapeHtml(__('Variant decision table')) ?></h3>
+    <p><?= $escaper->escapeHtml(__('Compare selectable variants using the current draft and preview context. Enter the configurable parent SKU above.')) ?></p>
+    <div class="kk-variants-controls">
+        <label><?= $escaper->escapeHtml(__('Search variant SKU or name')) ?>
+            <input type="search" class="admin__control-text" maxlength="100" data-variant-query>
+        </label>
+        <label><?= $escaper->escapeHtml(__('Show')) ?>
+            <select class="admin__control-select" data-variant-filter>
+                <option value="all"><?= $escaper->escapeHtml(__('All selectable variants')) ?></option>
+                <option value="misses"><?= $escaper->escapeHtml(__('Misses and suppressed')) ?></option>
+            </select>
+        </label>
+        <button type="button" class="action-secondary" data-variant-run><?= $escaper->escapeHtml(__('Inspect variants')) ?></button>
+    </div>
+    <p class="kk-muted"><?= $escaper->escapeHtml(__('Prices are comparable quantity-one storefront prices for the selected audience when verifiable. Unavailable or private prices are not shown. Quote surfaces cannot provide comparable prices here.')) ?></p>
+    <p role="status" aria-live="polite" data-variant-status></p>
+    <div class="kk-variants-scroll" data-variant-results hidden>
+        <table class="data-grid">
+            <caption><?= $escaper->escapeHtml(__('Variant decisions for the current preview context')) ?></caption>
+            <thead><tr>
+                <th scope="col"><?= $escaper->escapeHtml(__('Variant')) ?></th>
+                <th scope="col"><?= $escaper->escapeHtml(__('Regular / final price')) ?></th>
+                <th scope="col"><?= $escaper->escapeHtml(__('Live labels')) ?></th>
+                <th scope="col"><?= $escaper->escapeHtml(__('Draft labels and campaigns')) ?></th>
+                <th scope="col"><?= $escaper->escapeHtml(__('Draft decision')) ?></th>
+            </tr></thead>
+            <tbody data-variant-rows></tbody>
+        </table>
+    </div>
+    <div class="kk-variants-pages" data-variant-pages hidden>
+        <button type="button" data-variant-prev><?= $escaper->escapeHtml(__('Previous')) ?></button>
+        <span data-variant-page></span>
+        <button type="button" data-variant-next><?= $escaper->escapeHtml(__('Next')) ?></button>
+    </div>
+</section>
