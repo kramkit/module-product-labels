@@ -15,7 +15,6 @@ class Import extends CampaignAction implements HttpPostActionInterface
     public const ADMIN_RESOURCE = 'KramKit_ProductLabels::import';
     public const STAGING_KEY = 'kramkit_productlabels_staged_import';
     public const APPLIED_KEY = 'kramkit_productlabels_applied_import';
-    private const MAX_BYTES = 2 * 1024 * 1024;
 
     public function __construct(
         Context $context,
@@ -61,8 +60,8 @@ class Import extends CampaignAction implements HttpPostActionInterface
             || !is_uploaded_file($file['tmp_name'])) {
             throw new LocalizedException(__('Upload a JSON or CSV file.'));
         }
-        $content = file_get_contents($file['tmp_name'], false, null, 0, self::MAX_BYTES + 1);
-        if ($content === false || $content === '' || strlen($content) > self::MAX_BYTES) {
+        $content = @file_get_contents($file['tmp_name'], false, null, 0, Transfer::MAX_IMPORT_BYTES + 1);
+        if ($content === false || $content === '' || strlen($content) > Transfer::MAX_IMPORT_BYTES) {
             throw new LocalizedException(__('The import file must contain data and be 2 MB or smaller.'));
         }
         return $content;

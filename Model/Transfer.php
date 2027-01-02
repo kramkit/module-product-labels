@@ -10,6 +10,8 @@ use Magento\Framework\Exception\LocalizedException;
 
 class Transfer
 {
+    public const MAX_IMPORT_BYTES = 2_097_152;
+
     public function __construct(
         private readonly Campaigns $campaigns,
         private readonly Records $records,
@@ -75,7 +77,7 @@ class Transfer
 
     public function import(string $content, bool $apply, string $actor, string $expected = ''): array
     {
-        if (strlen($content) > 2097152) {
+        if (strlen($content) > self::MAX_IMPORT_BYTES) {
             throw new LocalizedException(__('Upload a file of 2 MB or less.'));
         }
         $content = trim((string)preg_replace('/^\xef\xbb\xbf/', '', $content));

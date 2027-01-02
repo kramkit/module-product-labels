@@ -115,10 +115,15 @@ class Labels extends Command
                     return self::SUCCESS;
                 case 'import':
                     $path = (string)$input->getOption('file');
-                    if (!is_file($path) || !is_readable($path) || filesize($path) > 2097152) {
+                    if (!stream_is_local($path) || !is_file($path) || !is_readable($path)
+                        || filesize($path) > Transfer::MAX_IMPORT_BYTES) {
                         throw new LocalizedException(__('Choose a readable local file of 2 MB or less.'));
                     }
-                    $result = $this->transfer->import((string)file_get_contents($path), (bool)$input->getOption('apply'), 'CLI');
+                    $content = @file_get_contents($path, false, null, 0, Transfer::MAX_IMPORT_BYTES + 1);
+                    if ($content === false || strlen($content) > Transfer::MAX_IMPORT_BYTES) {
+                        throw new LocalizedException(__('Choose a readable local file of 2 MB or less.'));
+                    }
+                    $result = $this->transfer->import($content, (bool)$input->getOption('apply'), 'CLI');
                     break;
                 case 'export':
                     $output->writeln($this->transfer->export($id ? [$id] : []), OutputInterface::OUTPUT_RAW);
