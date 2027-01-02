@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-rc.9
+
+Campaign imports check the 2 MiB limit while reading the file and before processing the campaign data.
+
+Use the normal Magento deployment process and clean the affected caches. Verify this prerelease in staging.
+
 ## 1.0.0-rc.8 · 2026-12-28
 
 - Align Composer and local archive installation instructions with the matching Product Labels and Product Labels Insights 1.0.0-rc.8 prereleases. Magento behavior and the schema are unchanged.
